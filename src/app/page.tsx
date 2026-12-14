@@ -1,736 +1,85 @@
-"use client"
-import { CSSProperties, useEffect, useMemo, useState } from "react";
+"use client";
+import { useEffect, useRef, useState } from "react";
+import type { TrainFeed } from "./types";
+import { activeAlert, arrivalState, staleFeed } from "./arrival";
+import Image from "next/image";
+import { TRAIN_LINE_TO_URL_MAP } from "./util";
 import styles from "./page.module.css";
-import { 
-  getActivityOfAllTrips, 
-  getStopListFromAllTrips, 
-  getTrainsAssociatedWithStop, 
-  onlyParseIndividualSubwayFeed, 
-} from "./api/gtfs";
-import { 
-  FeedData, 
-  StopIdName, 
-  SubwaySchedule, 
-  TrainStatus, 
-  TripStatus, 
-} from "./types";
-import {
-  TRAIN_LINE_TO_COLOR,
-  TRAIN_LINE_TO_DIVIDER_COLOR,
-  getGeneralStopId
-} from "./util";
-import Image from 'next/image'
-import {
-  Box,
-  Button,
-  Grid,
-  GridItem,
-  Text,
-  Tooltip,
-  Divider,
-  Center,
-  Flex
-} from "@chakra-ui/react";
 
-const trainLines = [
-  "A", "B", "C", "D", "E",
-  "F", "G", "J", "L", "M",
-  "N", "Q", "R", "S", "V",
-  "W", "Z", "1", "2", "3",
-  "4", "5", "6", "7"
-];
-
-const RefreshButton = ({
-  action, 
-  timeIntervalSeconds,
-  disableCriteria,
-}: {
-  action: () => any, 
-  timeIntervalSeconds: number,
-  disableCriteria?: boolean,
-}) => {
-  const [refreshTimer, setRefreshTimer] = useState(0);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (refreshTimer > 0) {
-        setRefreshTimer((r) => r-1);
-      }
-    }, 1_000);
-
-    return () => clearInterval(interval);
-  }, [refreshTimer, setRefreshTimer]);
-
-  return (
-    <Button
-      colorScheme="purple"
-      isDisabled={disableCriteria || refreshTimer > 0}
-      onClick={() => {
-        action();
-        setRefreshTimer(timeIntervalSeconds);
-      }}
-    >
-      { 
-        refreshTimer > 0 
-          ? `Refresh available in ${refreshTimer} seconds!` 
-          : "Refresh Data!" 
-      }
-    </Button>
-  );
-}
-
+const lines = Object.keys(TRAIN_LINE_TO_URL_MAP);
+const parent = (id: string) => id.replace(/[NS]$/, "");
 export default function Home() {
-  const [schedules, setSchedules] = useState<SubwaySchedule>({});
-  const [selectedTrainLine, setTrainLine] = useState<string>("");
-  const [isLoading, setIsLoading] = useState(false); 
-
-  const getNewSchedule = (line: string) => {
-    setIsLoading(true);
-    onlyParseIndividualSubwayFeed(line).then(schedule => {
-      if (schedule) {
-        setSchedules(schedule);
-      }
-    });
-    setIsLoading(false);
-  }
-
+  const [line, setLine] = useState("A");
+  const [feed, setFeed] = useState<TrainFeed | null>(null);
+  const [station, setStation] = useState("");
+  const [direction, setDirection] = useState("N");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [now, setNow] = useState(0);
+  const refresh = useRef<() => void>(() => {});
   useEffect(() => {
-    if (selectedTrainLine) {
-      getNewSchedule(selectedTrainLine);
-    }
-  }, [selectedTrainLine]);
-
-  return (
-    <main className={styles.main}>
-      <Flex justifyContent={"center"} gap={10}>
-        <h6 
-          style={{ 
-            fontSize: "12px", 
-            color: "#b5abac",
-          }}
-        >
-          <a href="https://briansukhnandan.xyz">
-            See more of my work!
-          </a>
-        </h6>
-        <h6 
-          style={{ 
-            fontSize: "12px", 
-            color: "#b5abac",
-          }}
-        >
-          <a href="https://github.com/briansukhnandan/where-is-the-train">
-            Check out the code!
-          </a>
-        </h6>
-      </Flex>
-      <h1
-        style={{
-          paddingBottom: 10,
-          paddingTop: 20,
-          fontSize: 40,
-          textAlign: "center"
-        }}
-      >
-        <b>{"Where are the NYC Subway Trains?"}</b>
-      </h1>
-      { !selectedTrainLine && (
-        <Center>
-          <Box fontSize={"25px"}>
-            <i>Pick a Train to get started!</i>
-          </Box>
-        </Center>
-      )}
-      <TrainLineDisplay selectCallback={setTrainLine} />
-      <Box paddingBottom={1} paddingTop={8} textAlign={"center"}>
-        <RefreshButton 
-          action={() => getNewSchedule(selectedTrainLine)} 
-          disableCriteria={!selectedTrainLine}
-          timeIntervalSeconds={60}
-        />
-        { isLoading && <Box>{"Loading..."}</Box> }
-      </Box>
-      <Box paddingTop={3}>
-        {
-          (selectedTrainLine && !isLoading) ? (
-            <Box paddingBottom={10}>
-              <FeedDisplay 
-                trainId={selectedTrainLine} 
-                feed={schedules[selectedTrainLine]} 
-              />
-            </Box>
-          ) : null
-        }
-      </Box>
-    </main>
-  );
-}
-
-const TrainLineDisplay = ({ 
-  selectCallback 
-}: { 
-  selectCallback: (trainLabel: string) => void 
-}) => {
-  const trainIdToImage: Record<string, string> = useMemo(() => {
-    const mapping: Record<string, string> = {};
-    for (const trainLine of trainLines) {
-      mapping[trainLine] = `/images/${trainLine}_Train.png`
-    }
-    return mapping;
-  }, [trainLines]);
-
-  return (
-    <>
-      <Center>
-        <Box 
-          style={{ 
-            display: "flex", 
-            flexDirection: "row", 
-            gap: "5px",
-          }}
-        >
-          <Image 
-            src={trainIdToImage["A"]} 
-            alt="A Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("A");
-            }}
-          />
-          <Image 
-            src={trainIdToImage["C"]} 
-            alt="C Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("C");
-            }}
-          />
-          <Image 
-            src={trainIdToImage["E"]} 
-            alt="E Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("E");
-            }}
-          />
-        </Box>
-      </Center>
-      <Center>
-        <Box 
-          style={{ 
-            display: "flex", 
-            flexDirection: "row", 
-            gap: "5px" 
-          }}
-        >
-          <Image 
-            src={trainIdToImage["B"]} 
-            alt="B Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("B");
-            }}
-          />
-          <Image 
-            src={trainIdToImage["D"]} 
-            alt="D Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("D");
-            }}
-          />
-          <Image 
-            src={trainIdToImage["F"]} 
-            alt="F Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("F");
-            }}
-          />
-          <Image 
-            src={trainIdToImage["M"]} 
-            alt="M Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("M");
-            }}
-          />
-        </Box>
-      </Center>
-      <Center>
-        <Box 
-          style={{ 
-            display: "flex", 
-            flexDirection: "row", 
-            gap: "5px" 
-          }}
-        >
-          <Image 
-            src={trainIdToImage["N"]} 
-            alt="N Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("N");
-            }}
-          />
-          <Image 
-            src={trainIdToImage["Q"]} 
-            alt="Q Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("Q");
-            }}
-          />
-          <Image 
-            src={trainIdToImage["R"]} 
-            alt="R Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("R");
-            }}
-          />
-          <Image 
-            src={trainIdToImage["W"]} 
-            alt="W Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("W");
-            }}
-          />
-        </Box>
-      </Center>
-      <Center>
-        <Box 
-          style={{ 
-            display: "flex", 
-            flexDirection: "row", 
-            gap: "5px" 
-          }}
-        >
-          <Image 
-            src={trainIdToImage["G"]} 
-            alt="G Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("G");
-            }}
-          />
-          <Image 
-            src={trainIdToImage["L"]} 
-            alt="L Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("L");
-            }}
-          />
-          <Image 
-            src={trainIdToImage["S"]} 
-            alt="S Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("S");
-            }}
-          />
-        </Box>
-      </Center>
-      <Center>
-        <Box 
-          style={{ 
-            display: "flex", 
-            flexDirection: "row", 
-            gap: "5px" 
-          }}
-        >
-          <Image 
-            src={trainIdToImage["J"]} 
-            alt="J Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("J");
-            }}
-          />
-          <Image 
-            src={trainIdToImage["Z"]} 
-            alt="Z Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("Z");
-            }}
-          />
-        </Box>
-      </Center>
-      <Center>
-        <Box 
-          style={{ 
-            display: "flex", 
-            flexDirection: "row", 
-            gap: "5px" 
-          }}
-        >
-          <Image 
-            src={trainIdToImage["1"]} 
-            alt="1 Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("1");
-            }}
-          />
-          <Image 
-            src={trainIdToImage["2"]} 
-            alt="2 Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("2");
-            }}
-          />
-          <Image 
-            src={trainIdToImage["3"]} 
-            alt="3 Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("3");
-            }}
-          />
-        </Box>
-      </Center>
-      <Center>
-        <Box 
-          style={{ 
-            display: "flex", 
-            flexDirection: "row", 
-            gap: "5px" 
-          }}
-        >
-          <Image 
-            src={trainIdToImage["4"]} 
-            alt="4 Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("4");
-            }}
-          />
-          <Image 
-            src={trainIdToImage["5"]} 
-            alt="5 Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("5");
-            }}
-          />
-          <Image 
-            src={trainIdToImage["6"]} 
-            alt="6 Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("6");
-            }}
-          />
-          <Image 
-            src={trainIdToImage["7"]} 
-            alt="7 Train Icon" 
-            width={64} 
-            height={64} 
-            onClick={() => {
-              selectCallback("7");
-            }}
-          />
-        </Box>
-      </Center>
-    </>
-  )
-}
-
-const FeedDisplay = ({ trainId, feed }: { trainId: string, feed: FeedData }) => {
-  if (!feed) {
-    return (
-      <Center>
-        <Box paddingBottom={10}>No feeds available for this Line!</Box>
-      </Center>
-    )
-  }
-
-  const stops = getStopListFromAllTrips(feed.trips);
-  const statuses = getActivityOfAllTrips(feed);
-  if (!statuses.length) {
-    return <div>No statuses to display!</div>;
-  }
-  
-  return (
-    <Box 
-      border={"solid"} 
-      borderColor={TRAIN_LINE_TO_COLOR[trainId] ?? "black"}
-      borderRadius={8}
-      marginLeft={2}
-      marginRight={2}
-    >
-      <Box 
-        paddingBottom={5}
-        textAlign={"center"}
-      >
-        <Box fontSize={32}>
-          <b>Stops on this Route</b>
-        </Box>
-      </Box>
-      <Box>
-        {stops.map(stop => 
-          <>
-          <StopDisplay
-            key={stop.id}
-            trainId={trainId} 
-            stop={stop} 
-            statuses={statuses} 
-            allStops={stops}
-          />
-          <Center>
-            <Divider 
-              orientation="horizontal" 
-              width={"50%"} 
-              paddingTop={0.5}
-              paddingBottom={2.25}
-              borderColor={TRAIN_LINE_TO_DIVIDER_COLOR[trainId] ?? undefined}
-            />
-          </Center>
-          </>
-        )}
-      </Box>
-    </Box>
-  );
-}
-
-const StopDisplay = ({ trainId, stop, statuses, allStops }: {
-  trainId: string,
-  stop: StopIdName,
-  statuses: TripStatus[],
-  /** Refers to stops on this line */
-  allStops: StopIdName[],
-}) => {
-  const trainIdToImage: Record<string, string> = useMemo(() => {
-    const mapping: Record<string, string> = {};
-    for (const trainLine of trainLines) {
-      mapping[trainLine] = `/images/${trainLine}_Train.png`
-    }
-    return mapping;
-  }, [trainLines]);
-
-  const trainsAssociatedWithStop = useMemo(
-    () => getTrainsAssociatedWithStop(stop, statuses), 
-    [stop, statuses]
-  );
-
-  const associatedIconPath = trainIdToImage[trainId];
-  const {
-    trainsPointingUp,
-    trainsPointingDown,
-    trainsWithNoDirection
-  } = useMemo(() => {
-    const trainsPointingUp: TripStatus[] = [];
-    const trainsPointingDown: TripStatus[] = [];
-    const trainsWithNoDirection: TripStatus[] = [];
-    const stopsIndexed = allStops.map((s, idx) => ({ ...s, idx }));
-
-    for (const train of trainsAssociatedWithStop) {
-      if (
-        !("nextStop" in train && "lastSeenStop" in train) || 
-        (train.nextStop?.stop?.id === null || train.nextStop?.stop?.id === undefined) || 
-        (train.lastSeenStop?.stop?.id === null || train.nextStop?.stop?.id === undefined)
-      ) {
-        trainsWithNoDirection.push(train);
-        continue;
+    let disposed = false;
+    let inFlight = false;
+    const controller = new AbortController();
+    setFeed(null); setError(""); setStation("");
+    const update = async () => {
+      if (inFlight || document.hidden) return;
+      inFlight = true; setLoading(true);
+      try {
+        const response = await fetch(`/api/trains?line=${encodeURIComponent(line)}`, { signal: controller.signal, cache: "no-store" });
+        if (!response.ok) throw new Error("Arrival updates are unavailable. Please try again.");
+        const data: TrainFeed = await response.json();
+        if (!disposed) { setFeed(data); setError(""); }
+      } catch (e) {
+        if (!disposed) setError(e instanceof Error ? e.message : "Unable to update arrivals.");
+      } finally {
+        inFlight = false;
+        if (!disposed) setLoading(false);
       }
-      
-      const lastSeenStopId = train.lastSeenStop?.stop?.id
-        ? getGeneralStopId(train.lastSeenStop.stop.id)
-        : null;
-      const nextStopId = train.nextStop?.stop?.id
-        ? getGeneralStopId(train.nextStop.stop.id)
-        : null;
-
-      const idxOfLastSeenStop = stopsIndexed.find(stop => 
-        stop.id && lastSeenStopId && new RegExp(getGeneralStopId(stop.id)).test(lastSeenStopId)
-      )?.idx;
-      const idxOfNextStop = stopsIndexed.find(stop => 
-        stop.id && nextStopId && new RegExp(getGeneralStopId(stop.id), "i").test(nextStopId)
-      )?.idx;
-      if (
-        idxOfLastSeenStop === null || 
-        idxOfLastSeenStop === undefined || 
-        idxOfNextStop === null || 
-        idxOfNextStop === undefined
-      ) {
-        trainsWithNoDirection.push(train);
-        continue;
-      }
-
-      if (idxOfLastSeenStop < idxOfNextStop) {
-        trainsPointingDown.push({
-          ...train,
-          direction: "DOWN",
-        });
-        continue;
-      } else if (idxOfLastSeenStop > idxOfNextStop) {
-        trainsPointingUp.push({
-          ...train,
-          direction: "UP",
-        });
-        continue;
-      }
-
-      trainsWithNoDirection.push(train);
-    }
-    return {
-      trainsPointingUp,
-      trainsPointingDown,
-      trainsWithNoDirection,
-    }
-  }, [allStops, trainsAssociatedWithStop]);
-
-  return (
-    <Box
-      style={{ 
-        textAlign: "center", 
-        paddingTop: 7,
-        paddingBottom: 7,
-      }}
-    >
-      <Grid templateColumns="repeat(3, 1fr)">
-        <GridItem>
-          {
-            trainsPointingDown.map(tripStatus => (
-              <TrainDisplayBase
-                key={tripStatus.tripId}
-                status={tripStatus} 
-                iconPath={associatedIconPath} 
-                iconPosition="LEFT"
-                extraSx={{ justifyContent: "right" }}
-              />
-            ))
-          }
-        </GridItem>
-        <GridItem
-          style={{ 
-            fontSize: 16, 
-            paddingLeft: 10, 
-            paddingRight: 10 
-          }}
-        >
-          { stop.name ?? `Stop (${stop.id})` }
-        </GridItem>
-        <GridItem>
-          { 
-            [...trainsPointingUp, ...trainsWithNoDirection].map(tripStatus => (
-              <TrainDisplayBase
-                key={tripStatus.tripId}
-                status={tripStatus} 
-                iconPath={associatedIconPath} 
-                iconPosition="RIGHT"
-              />
-            )) 
-          }
-        </GridItem>
-      </Grid>
-    </Box>
-  );
-}
-
-const getStatusDisplay = ({
-  [TrainStatus.AT_STATION]: "Currently At Station",
-  [TrainStatus.OUT_OF_SERVICE]: "Out of Service",
-  [TrainStatus.IDLING]: "Train Idling",
-  [TrainStatus.EN_ROUTE]: "On the way",
-});
-const TRAIN_ICON_DISPLAY_SIZE = 32;
-const directionToIcon = {
-  "DOWN": "↓",
-  "UP": "↑"
-};
-
-const TrainDisplayBase = ({ 
-  iconPath, 
-  status,
-  iconPosition,
-  extraSx,
-}: { 
-  iconPath: string, 
-  status: TripStatus,
-  iconPosition: "LEFT" | "RIGHT",
-  extraSx?: CSSProperties,
-}) => {
-  return (
-    <Tooltip label={
-      <>
-        <Box>{getStatusDisplay[status.status]}</Box>
-        {
-          "lastSeenStop" in status && status?.lastSeenStop?.stop?.name && (
-            <Box>{`Last Seen Station: ${status?.lastSeenStop?.stop.name}`}</Box>
-          )
-        }
-        {
-          "nextStop" in status && status?.nextStop?.stop?.name && (
-            <Box>{`Next Station: ${status.nextStop.stop.name}`}</Box>
-          )
-        }
-      </>
-    }>
-      <Box sx={{ display: "flex", ...(extraSx ?? {}) }}>
-        { 
-          iconPosition === "LEFT" && (
-          <>
-            {
-              "nextStop" in status && status.nextStop?.arrivalTime && (
-                <Box sx={{ paddingTop: "10px" }}>
-                  <Text fontSize="xx-small">@ { status.nextStop.arrivalTime }</Text>
-                </Box>
-              )
-            }
-            <Box sx={{ paddingTop: "4px", paddingLeft: "5px", paddingRight: "5px" }}>
-              {status.direction ? directionToIcon[status.direction] : "-"}
-            </Box>
-          </>
-        )}
-        <Image 
-          src={iconPath} 
-          alt="Train Icon" 
-          width={TRAIN_ICON_DISPLAY_SIZE} 
-          height={TRAIN_ICON_DISPLAY_SIZE} 
-        />
-        { 
-          iconPosition === "RIGHT" && (
-          <>
-            <Box sx={{ paddingTop: "4px", paddingRight: "5px", paddingLeft: "5px" }}>
-              {status.direction ? directionToIcon[status.direction] : "-"}
-            </Box>
-            {
-              "nextStop" in status && status.nextStop?.arrivalTime && (
-                <Box sx={{ paddingTop: "10px" }}>
-                  <Text fontSize="xx-small">@ { status.nextStop.arrivalTime }</Text>
-                </Box>
-              )
-            }
-          </>
-        )}
-      </Box>
-    </Tooltip>
-  );
+    };
+    refresh.current = update;
+    void update();
+    const polling = setInterval(update, 30000);
+    const visible = () => { if (!document.hidden) void update(); };
+    document.addEventListener("visibilitychange", visible);
+    return () => { disposed = true; controller.abort(); clearInterval(polling); document.removeEventListener("visibilitychange", visible); };
+  }, [line]);
+  useEffect(() => {
+    setNow(Date.now() / 1000);
+    const timer = setInterval(() => setNow(Date.now() / 1000), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const stations = Array.from(new Map((feed?.trains ?? []).flatMap(t => t.stops.map(s => [parent(s.id), s.name] as const))).entries()).sort((a, b) => a[1].localeCompare(b[1]));
+  const selectedStation = station || stations[0]?.[0] || "";
+  const arrivals = (feed?.trains ?? []).flatMap(train => {
+    const stop = train.stops.find(s => s.id === selectedStation + direction);
+    return stop ? [{ train, stop, time: stop.arrival ?? stop.departure }] : [];
+  }).sort((a, b) => (a.time ?? Infinity) - (b.time ?? Infinity));
+  const alerts = feed?.alerts.filter(a => activeAlert(a, now) && a.selectors.some(s => !s.trip && (!s.route || s.route === line) && (!s.stop || parent(s.stop) === selectedStation) && (s.route || s.stop))) ?? [];
+  const stale = !!feed && (staleFeed(feed.timestamp, now) || !!error);
+  return <main className={styles.main}>
+    <header><p className={styles.eyebrow}>NYC SUBWAY · LIVE ARRIVALS</p><h1>Where is the train?</h1><p className={styles.muted}>Your station. Your direction. Your next train.</p></header>
+    <nav className={styles.lines} aria-label="Subway line">{lines.map(l => <button key={l} aria-label={`${l} train`} aria-pressed={line === l} onClick={() => setLine(l)} className={styles.line}><Image src={`/images/${l}_Train.png`} alt="" width={32} height={32} /></button>)}</nav>
+    <section className={styles.controls} aria-label="Choose your stop">
+      <label>Station<select value={selectedStation} onChange={e => setStation(e.target.value)} disabled={!stations.length}>{!stations.length && <option value="">{loading ? "Loading stations…" : "No stations available"}</option>}{stations.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+      <fieldset><legend>Direction</legend><div className={styles.directions}>{[["N", "Northbound"], ["S", "Southbound"]].map(([value, label]) => <button key={value} aria-pressed={direction === value} onClick={() => setDirection(value)}>{label}</button>)}</div></fieldset>
+    </section>
+    <div className={styles.refresh}><p className={styles.muted}>{feed?.timestamp ? `${stale ? "Last feed" : "Updated"} ${Math.max(0, Math.floor(now - feed.timestamp))} seconds ago` : "Waiting for live updates"}</p><button onClick={() => refresh.current()} disabled={loading}>{loading ? "Updating…" : "Refresh"}</button></div>
+    {error && <p role="alert" className={styles.warning}>{error} {feed && "Showing the last received trains."}</p>}
+    {stale && !error && <p className={styles.warning}>Updates unavailable — arrival times may be out of date.</p>}
+    <section aria-label="Service alerts">{feed && (feed.alertsUnavailable || staleFeed(feed.alertsTimestamp, now)) && <p className={styles.muted}>Service alerts are unavailable or out of date.</p>}{alerts.map((a, i) => <details key={`${a.id}:${i}`} className={styles.alert}><summary>{a.title || "Service change"}</summary><p>{a.description || "Check MTA for more details."}</p></details>)}</section>
+    <section aria-labelledby="arrivals-heading" aria-busy={loading}><div className={styles.heading}><h2 id="arrivals-heading">Next arrivals</h2><span>{line} · {direction === "N" ? "Northbound" : "Southbound"}</span></div>
+      {!arrivals.length && <p className={styles.empty}>{loading ? "Finding your trains…" : "No arrivals reported for this station and direction. Try another direction or refresh shortly."}</p>}
+      {arrivals.slice(0, 3).map(({ train, stop, time }) => {
+        const status = feed ? arrivalState(train, feed, now, !!error) : null;
+        const destination = train.stops.at(-1)?.name ?? "Destination unavailable";
+        const uncertain = !!status || time == null || time < now - 30;
+        const atStation = !status && train.vehicle?.stop === stop.id && train.vehicle.status === 1;
+        const approaching = !status && train.vehicle?.stop === stop.id && train.vehicle.status === 0;
+        return <details key={train.key} className={styles.card}><summary><div><span className={styles.destination}>Toward {destination}</span><span className={status ? styles.badge : styles.muted}>{status ?? (atStation ? "At station" : approaching ? "Approaching" : uncertain ? "Awaiting prediction" : "Expected arrival")}</span></div><div className={styles.eta}>{uncertain ? "—" : atStation ? "Now" : Math.max(0, Math.ceil((time! - now) / 60))}<small>{uncertain ? "Time uncertain" : atStation ? "" : "min"}</small></div><span className={styles.more}>Train details +</span></summary><div className={styles.details}><p>{status === "Possibly stalled" ? "No recent movement reported. This is an estimate, not a confirmed MTA delay." : "Arrival predictions can change. Times shown in New York time."}</p>{time != null && <p>Last prediction: {new Date(time * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })}</p>}<p>Remaining reported stops: {train.stops.map(s => s.name).join(" → ")}</p></div></details>;
+      })}
+      {arrivals.length > 3 && <p className={styles.muted}>{arrivals.length - 3} more trains reported beyond these arrivals.</p>}
+    </section>
+    <footer className={styles.footer}>Updates every 30 seconds while this page is visible. Predictions provided by MTA.<br/><a href="https://www.mta.info/alerts" target="_blank" rel="noreferrer">MTA service status</a> · <a href="https://github.com/briansukhnandan/where-is-the-train">Source code</a></footer>
+  </main>;
 }
