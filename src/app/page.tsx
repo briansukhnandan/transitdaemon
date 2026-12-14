@@ -15,7 +15,7 @@ async function get<T>(url: string, signal: AbortSignal): Promise<T> {
 export default function Home() {
   const [city, setCity] = useState(cities[0]);
   return <main className={styles.main}>
-    <header className={styles.hero}><div className={styles.brand}><span className={styles.brandMark} aria-hidden="true">↗</span><span>WHERE IS THE TRAIN<span className={styles.brandSub}>A little less waiting.</span></span></div><p className={styles.eyebrow}>LIVE RAIL ARRIVALS</p><h1>Your next train.<br/><span>In your city.</span></h1><p className={styles.muted}>Pick a city. Find your line. Know when to go.</p></header>
+    <header className={styles.hero}><div className={styles.brand}><span className={styles.brandMark} aria-hidden="true">↗</span><span>transitdaemon<span className={styles.brandSub}>A little less waiting.</span></span></div><p className={styles.eyebrow}>LIVE RAIL ARRIVALS</p><h1>Your next train.<br/><span>In your city.</span></h1><p className={styles.muted}>Pick a city. Find your line. Know when to go.</p></header>
     <nav className={styles.cities} aria-label="Choose a city">{cities.map(c => <button key={c.id} aria-pressed={city.id === c.id} onClick={() => setCity(c)} className={styles.city}><span className={styles.cityTop}><span>{c.name}</span><span aria-hidden="true">{city.id === c.id ? '●' : '↗'}</span></span><span className={styles.cityAgency}>{c.agency} · {c.service}</span></button>)}</nav>
     <CityTracker key={city.id} city={city}/>
   </main>;

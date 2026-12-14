@@ -1,7 +1,9 @@
-# Where is the Train?
-- A simple tracker for the MTA NYC Subway
-- Fetches realtime data from the MTA's GTFS feeds
-- See it live! https://www.whereisthetrain.lol/
+# transitdaemon
+
+Your next train. In your city. A mobile-friendly rail tracker for New York (MTA),
+Boston (MBTA), and Washington, DC (WMATA), with live arrivals and service alerts.
+
+Website: https://transitdaemon.com
 
 ## Development
 
