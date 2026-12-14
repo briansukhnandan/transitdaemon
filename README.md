@@ -59,3 +59,31 @@ these common contracts; agency-specific interpretation belongs in the adapter.
 
 MBTA sources: https://api-v3.mbta.com/docs/swagger/index.html and
 https://www.mbta.com/developers/real-time-display-guidelines .
+
+## Washington, DC (WMATA)
+
+The city selector now includes all six Metrorail lines: Red, Blue, Orange, Silver,
+Green, and Yellow. Set `WMATA_API_KEY` in `.env.local` for local use, or in Vercel's
+Production/Preview environment variables and redeploy. Obtain a key and API
+subscription at https://developer.wmata.com/ . The key stays on the server in the
+`api_key` header. Without it, the UI explains that DC arrivals are not configured;
+NYC and Boston continue to work independently.
+
+The WMATA provider uses `/Rail.svc/json/jStations`,
+`/StationPrediction.svc/json/GetPrediction/All`, and
+`/Incidents.svc/json/Incidents`. Station metadata is cached for an hour,
+predictions for 20 seconds, and incidents for 60 seconds. The HTTP response date
+anchors numeric minute predictions (the payload has no observation timestamp).
+`ARR` and `BRD` display Arriving/Boarding; blank, `---`, and unrecognized values
+remain uncertain. Non-passenger trains are excluded. No minutes-late estimate or
+NYC stall heuristic is applied. Route incidents do not mark every train delayed.
+
+Destination filters include intermediate turnbacks. Track groups are not displayed
+as platform numbers or compass directions. Each line retains its correct station
+codes at transfer stations. WMATA has no stable train IDs in prediction rows and
+may duplicate predictions at terminals; we retain rows rather than risk merging
+distinct trains. Unknown destinations and empty prediction sets are supported.
+Alert failures do not hide successful predictions. Missing/invalid keys and rate
+limits have explicit messages. `/api/transit?city=dc&line=RD` returns the board.
+
+WMATA API catalog: https://developer.wmata.com/apis .

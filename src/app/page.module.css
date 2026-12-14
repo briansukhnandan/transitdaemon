@@ -63,3 +63,7 @@
 .footer > span { display: block; color: #eee; font-size: 16px; font-weight: 600; margin-bottom: 8px; }
 @media (max-width: 480px) { .main { padding: 24px 16px; } .brand { margin-bottom: 30px; } .main .city { padding: 15px; } .cityTop { font-size: 18px; } .cityAgency { font-size: 11px; } .sectionLabel { letter-spacing: .3px; } .directions { flex-direction: column; } .card summary { padding: 18px; } }
 @media (prefers-reduced-motion: no-preference) { .main button { transition: background .15s, border-color .15s; } }
+.cities { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.directions { flex-wrap: wrap; }
+.statusEta { font-size: clamp(18px, 4vw, 26px); align-self: center; }
+@media (max-width: 640px) { .cities { grid-template-columns: 1fr; gap: 8px; } .main .city { padding: 14px 18px; } .cityAgency { margin-top: 4px; } }
