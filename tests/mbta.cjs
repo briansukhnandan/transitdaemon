@@ -1,0 +1,15 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {normalizeRoutes, normalizeBoard} = require('../.test-build/lib/transit/providers/mbta.js');
+const resource = (id, type, attributes, relationships = {}) => ({id,type,attributes,relationships});
+const rel = id => ({data:{id}});
+const routes = normalizeRoutes({data:[resource('Red','route',{type:1,long_name:'Red Line',color:'DA291C',direction_names:['South','North'],direction_destinations:['Ashmont/Braintree','Alewife']}), resource('CR','route',{type:2,long_name:'Rail'}), resource('bus','route',{type:3})]});
+const stops = {data:[resource('station','stop',{name:'Central',location_type:1})]};
+const future = new Date(Date.now()+300000).toISOString();
+function predictions(extra = {}) { return {data:[resource('p','prediction',{direction_id:1,arrival_time:future,departure_time:future,...extra},{stop:rel('platform'),trip:rel('trip')})],included:[resource('platform','stop',{name:'Central platform',platform_code:'2'},{parent_station:rel('station')}),resource('trip','trip',{headsign:'Alewife'})]}; }
+test('rail catalog excludes buses and uses agency direction names',()=>{ assert.equal(routes.length,2); assert.equal(routes[0].directions[1].name,'North · Alewife'); assert.equal(routes[1].mode,'Commuter rail'); });
+test('platform predictions join to parent station and destination',()=>{const b=normalizeBoard(routes[0],predictions(),stops,{data:[]},100); assert.equal(b.arrivals[0].station,'station'); assert.equal(b.arrivals[0].destination,'Alewife'); assert.equal(b.arrivals[0].platform,'2'); assert.equal(b.stations.length,1); assert.equal(b.arrivals[0].direction,'1'); });
+test('MBTA statuses replace subway countdowns without NYC stall inference',()=>{const b=normalizeBoard(routes[0],predictions({status:'Stopped 2 stops away'}),stops,null,100); assert.equal(b.arrivals[0].uncertain,true); assert.equal(b.alertsUnavailable,true); });
+test('cancelled, skipped, missing and expired departures are not boardable',()=>{for(const fields of [{schedule_relationship:'CANCELED'},{schedule_relationship:'SKIPPED'},{departure_time:null},{departure_time:'2000-01-01T00:00:00Z'}]) assert.equal(normalizeBoard(routes[0],predictions(fields),stops,null,100).arrivals.length,0); });
+test('status-only predictions remain visible and commuter rail uses departure time',()=>{assert.equal(normalizeBoard(routes[0],predictions({status:'Delayed',arrival_time:null,departure_time:null}),stops,null,100).arrivals.length,1); const p=predictions({arrival_time:'2000-01-01T00:00:00Z',status:'On time'}); const b=normalizeBoard(routes[1],p,stops,null,100); assert.equal(b.arrivals[0].time,Date.parse(future)/1000); assert.equal(b.arrivals[0].uncertain,false); });
+test('empty predictions retain station catalog and expired alerts disappear',()=>{const b=normalizeBoard(routes[0],{data:[]},stops,{data:[resource('old','alert',{active_period:[{start:'2000-01-01',end:'2000-01-02'}]})]},100); assert.equal(b.stations.length,1); assert.equal(b.alerts.length,0); });

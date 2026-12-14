@@ -35,3 +35,31 @@
 .footer a { text-decoration: underline; }
 .main :is(button, select, summary, a):focus-visible { outline: 3px solid #e0e0e0; outline-offset: 3px; }
 @media (max-width: 380px) { .main { padding: 24px 12px; } .controls { padding: 14px; } .card summary { padding: 16px; } }
+/* Shared city and route navigation. Agency colors are confined to route marks. */
+.main { max-width: 900px; padding-top: 36px; }
+.hero { margin-bottom: 30px; }
+.brand { display: flex; align-items: center; gap: 12px; font-size: 11px; letter-spacing: 1.8px; font-weight: 750; margin-bottom: 44px; }
+.brandMark { background: #ededed; color: #161616; border-radius: 13px; width: 42px; height: 42px; display: grid; place-items: center; font-size: 28px; }
+.brandSub { display: block; font-size: 11px; letter-spacing: 0; color: #999; margin-top: 3px; font-weight: 400; }
+.main h1 { font-size: clamp(38px, 7vw, 62px); line-height: 1.06; letter-spacing: -2.5px; margin: 14px 0 20px; }
+.main h1 span { color: #999; }
+.cities { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 28px; }
+.main .city { text-align: left; padding: 20px; border-radius: 18px; background: #202020; border-color: #383838; }
+.main .city[aria-pressed=true] { background: #ededed; color: #171717; border-color: #ededed; box-shadow: none; }
+.cityTop { display: flex; justify-content: space-between; gap: 8px; font-size: 21px; font-weight: 700; }
+.cityAgency { display: block; font-size: 12px; margin-top: 9px; opacity: .75; }
+.routePanel { border: 1px solid #383838; border-radius: 18px; padding: 20px; margin-bottom: 16px; background: #1c1c1c; }
+.sectionLabel { display: flex; justify-content: space-between; gap: 12px; font-size: 11px; color: #a5a5a5; letter-spacing: 1px; margin-bottom: 20px; }
+.mode { font-size: 12px; color: #aaa; margin: 12px 0 8px; }
+.lines { margin: 0; gap: 8px; }
+.main .line { display: inline-flex; align-items: center; gap: 8px; padding: 7px 10px; border-color: #383838; font-size: 13px; }
+.main .line[aria-pressed=true] { background: #444; border-color: #ddd; }
+.routeDot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.directions button { font-size: 14px; white-space: normal; }
+.platform { display: block; font-size: 13px; color: #ccc; margin-top: 6px; }
+.card { background: linear-gradient(120deg, #292929, #202020); }
+.card summary { padding: 24px; }
+.eta { font-variant-numeric: tabular-nums; font-size: 44px; }
+.footer > span { display: block; color: #eee; font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+@media (max-width: 480px) { .main { padding: 24px 16px; } .brand { margin-bottom: 30px; } .main .city { padding: 15px; } .cityTop { font-size: 18px; } .cityAgency { font-size: 11px; } .sectionLabel { letter-spacing: .3px; } .directions { flex-direction: column; } .card summary { padding: 18px; } }
+@media (prefers-reduced-motion: no-preference) { .main button { transition: background .15s, border-color .15s; } }

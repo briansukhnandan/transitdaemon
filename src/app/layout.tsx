@@ -3,8 +3,8 @@ import "./globals.css";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-  title: "Where are the NYC Subway Trains?",
-  description: "Track down a train by line!",
+  title: "Where is the Train? | Live city rail arrivals",
+  description: "Live train arrivals for New York and Boston. Choose your city, line, and station.",
 };
 
 export default function RootLayout({

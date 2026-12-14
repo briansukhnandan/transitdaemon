@@ -1,85 +1,86 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import type { TrainFeed } from "./types";
-import { activeAlert, arrivalState, staleFeed } from "./arrival";
-import Image from "next/image";
-import { TRAIN_LINE_TO_URL_MAP } from "./util";
-import styles from "./page.module.css";
+import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
+import { cities } from '../lib/transit/cities';
+import type { Board, City, Route } from '../lib/transit/types';
+import { staleFeed } from './arrival';
+import styles from './page.module.css';
 
-const lines = Object.keys(TRAIN_LINE_TO_URL_MAP);
-const parent = (id: string) => id.replace(/[NS]$/, "");
+async function get<T>(url: string, signal: AbortSignal): Promise<T> {
+  const response = await fetch(url, { signal, cache: 'no-store' });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Unable to load transit data.');
+  return data;
+}
 export default function Home() {
-  const [line, setLine] = useState("A");
-  const [feed, setFeed] = useState<TrainFeed | null>(null);
-  const [station, setStation] = useState("");
-  const [direction, setDirection] = useState("N");
-  const [error, setError] = useState("");
+  const [city, setCity] = useState(cities[0]);
+  return <main className={styles.main}>
+    <header className={styles.hero}><div className={styles.brand}><span className={styles.brandMark} aria-hidden="true">↗</span><span>WHERE IS THE TRAIN<span className={styles.brandSub}>A little less waiting.</span></span></div><p className={styles.eyebrow}>LIVE RAIL ARRIVALS</p><h1>Your next train.<br/><span>In your city.</span></h1><p className={styles.muted}>Pick a city. Find your line. Know when to go.</p></header>
+    <nav className={styles.cities} aria-label="Choose a city">{cities.map(c => <button key={c.id} aria-pressed={city.id === c.id} onClick={() => setCity(c)} className={styles.city}><span className={styles.cityTop}><span>{c.name}</span><span aria-hidden="true">{city.id === c.id ? '●' : '↗'}</span></span><span className={styles.cityAgency}>{c.agency} · {c.id === 'nyc' ? 'Subway' : 'Subway + commuter rail'}</span></button>)}</nav>
+    <CityTracker key={city.id} city={city}/>
+  </main>;
+}
+function CityTracker({ city }: { city: City }) {
+  const [routes, setRoutes] = useState<Route[]>([]);
+  const [selected, setSelected] = useState('');
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [now, setNow] = useState(0);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true); setError('');
+    get<{routes: Route[]}>(`/api/transit?city=${city.id}`, controller.signal).then(data => { setRoutes(data.routes); setSelected(data.routes[0]?.id ?? ''); }).catch(e => { if (!controller.signal.aborted) setError(e.message); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [city.id, retry]);
+  const route = routes.find(r => r.id === selected);
+  return <>
+    <section className={styles.routePanel} aria-label="Choose a line"><div className={styles.sectionLabel}><span>01 / YOUR LINE</span><span>{city.name} · {city.agency}</span></div>
+      {loading && <p role="status" className={styles.empty}>Loading {city.agency} lines…</p>}
+      {error && <div role="alert" className={styles.warning}>{error} <button onClick={() => setRetry(r => r+1)}>Try again</button></div>}
+      {Array.from(new Set(routes.map(r => r.mode))).map(mode => <div key={mode}><p className={styles.mode}>{mode}</p><div className={styles.lines}>{routes.filter(r => r.mode === mode).map(r => <button key={r.id} aria-pressed={selected === r.id} onClick={() => setSelected(r.id)} className={styles.line} aria-label={r.name}>{r.icon ? <Image src={r.icon} alt="" width={32} height={32}/> : <><span className={styles.routeDot} style={{background: r.color}} aria-hidden="true"/><span>{r.name}</span></>}</button>)}</div></div>)}
+    </section>
+    {route && <RouteTracker key={`${city.id}:${route.id}`} city={city} route={route}/>}
+    <footer className={styles.footer}><span>Built for the journey.</span><p>Live predictions from {city.agency}. Refreshes every 30 seconds while visible.</p><a href={city.statusUrl} target="_blank" rel="noreferrer">{city.agency} service status ↗</a> · <a href="https://github.com/briansukhnandan/where-is-the-train">Source code</a></footer>
+  </>;
+}
+function RouteTracker({ city, route }: { city: City; route: Route }) {
+  const [board, setBoard] = useState<Board | null>(null);
+  const [station, setStation] = useState('');
+  const [direction, setDirection] = useState(route.directions[0]?.id ?? '');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [now, setNow] = useState(() => Date.now()/1000);
   const refresh = useRef<() => void>(() => {});
   useEffect(() => {
-    let disposed = false;
-    let inFlight = false;
-    const controller = new AbortController();
-    setFeed(null); setError(""); setStation("");
+    const controller = new AbortController(); let busy = false;
     const update = async () => {
-      if (inFlight || document.hidden) return;
-      inFlight = true; setLoading(true);
-      try {
-        const response = await fetch(`/api/trains?line=${encodeURIComponent(line)}`, { signal: controller.signal, cache: "no-store" });
-        if (!response.ok) throw new Error("Arrival updates are unavailable. Please try again.");
-        const data: TrainFeed = await response.json();
-        if (!disposed) { setFeed(data); setError(""); }
-      } catch (e) {
-        if (!disposed) setError(e instanceof Error ? e.message : "Unable to update arrivals.");
-      } finally {
-        inFlight = false;
-        if (!disposed) setLoading(false);
-      }
+      if (busy || document.hidden) return;
+      busy = true; setLoading(true);
+      try { const data = await get<Board>(`/api/transit?city=${city.id}&line=${encodeURIComponent(route.id)}`, controller.signal); if (!controller.signal.aborted) { setBoard(data); setError(''); } }
+      catch(e) { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'Unable to refresh arrivals.'); }
+      finally { busy = false; if (!controller.signal.aborted) setLoading(false); }
     };
-    refresh.current = update;
-    void update();
-    const polling = setInterval(update, 30000);
+    refresh.current = update; void update();
+    const poll = setInterval(update, 30000);
+    const tick = setInterval(() => setNow(Date.now()/1000), 1000);
     const visible = () => { if (!document.hidden) void update(); };
-    document.addEventListener("visibilitychange", visible);
-    return () => { disposed = true; controller.abort(); clearInterval(polling); document.removeEventListener("visibilitychange", visible); };
-  }, [line]);
-  useEffect(() => {
-    setNow(Date.now() / 1000);
-    const timer = setInterval(() => setNow(Date.now() / 1000), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  const stations = Array.from(new Map((feed?.trains ?? []).flatMap(t => t.stops.map(s => [parent(s.id), s.name] as const))).entries()).sort((a, b) => a[1].localeCompare(b[1]));
-  const selectedStation = station || stations[0]?.[0] || "";
-  const arrivals = (feed?.trains ?? []).flatMap(train => {
-    const stop = train.stops.find(s => s.id === selectedStation + direction);
-    return stop ? [{ train, stop, time: stop.arrival ?? stop.departure }] : [];
-  }).sort((a, b) => (a.time ?? Infinity) - (b.time ?? Infinity));
-  const alerts = feed?.alerts.filter(a => activeAlert(a, now) && a.selectors.some(s => !s.trip && (!s.route || s.route === line) && (!s.stop || parent(s.stop) === selectedStation) && (s.route || s.stop))) ?? [];
-  const stale = !!feed && (staleFeed(feed.timestamp, now) || !!error);
-  return <main className={styles.main}>
-    <header><p className={styles.eyebrow}>NYC SUBWAY · LIVE ARRIVALS</p><h1>Where is the train?</h1><p className={styles.muted}>Your station. Your direction. Your next train.</p></header>
-    <nav className={styles.lines} aria-label="Subway line">{lines.map(l => <button key={l} aria-label={`${l} train`} aria-pressed={line === l} onClick={() => setLine(l)} className={styles.line}><Image src={`/images/${l}_Train.png`} alt="" width={32} height={32} /></button>)}</nav>
-    <section className={styles.controls} aria-label="Choose your stop">
-      <label>Station<select value={selectedStation} onChange={e => setStation(e.target.value)} disabled={!stations.length}>{!stations.length && <option value="">{loading ? "Loading stations…" : "No stations available"}</option>}{stations.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
-      <fieldset><legend>Direction</legend><div className={styles.directions}>{[["N", "Northbound"], ["S", "Southbound"]].map(([value, label]) => <button key={value} aria-pressed={direction === value} onClick={() => setDirection(value)}>{label}</button>)}</div></fieldset>
-    </section>
-    <div className={styles.refresh}><p className={styles.muted}>{feed?.timestamp ? `${stale ? "Last feed" : "Updated"} ${Math.max(0, Math.floor(now - feed.timestamp))} seconds ago` : "Waiting for live updates"}</p><button onClick={() => refresh.current()} disabled={loading}>{loading ? "Updating…" : "Refresh"}</button></div>
-    {error && <p role="alert" className={styles.warning}>{error} {feed && "Showing the last received trains."}</p>}
+    document.addEventListener('visibilitychange', visible);
+    return () => { controller.abort(); clearInterval(poll); clearInterval(tick); document.removeEventListener('visibilitychange', visible); };
+  }, [city.id, route.id]);
+  const stations = board?.stations ?? [];
+  const selected = stations.some(s => s.id === station) ? station : stations[0]?.id ?? '';
+  const stale = !!board && (!!error || staleFeed(board.timestamp, now));
+  const arrivals = (board?.arrivals ?? []).filter(a => a.station === selected && a.direction === direction).sort((a,b) => (a.time ?? Infinity) - (b.time ?? Infinity));
+  const alerts = board?.alerts.filter(a => !a.stations.length || a.stations.includes(selected)) ?? [];
+  return <>
+    <section className={styles.controls} aria-label="Choose your stop"><div className={styles.sectionLabel}><span>02 / YOUR STOP</span><span>{route.name}</span></div><label>Station<select value={selected} onChange={e => setStation(e.target.value)} disabled={!stations.length}>{!stations.length && <option value="">{loading ? 'Loading stations…' : 'No stations available'}</option>}{stations.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label><fieldset><legend>Direction</legend><div className={styles.directions}>{route.directions.map(d => <button key={d.id} aria-pressed={direction === d.id} onClick={() => setDirection(d.id)}>{d.name}</button>)}</div></fieldset></section>
+    <div className={styles.refresh}><p className={styles.muted}>{board?.timestamp ? `${stale ? 'Last update' : 'Updated'} ${Math.max(0, Math.floor(now-board.timestamp))}s ago` : 'Waiting for live updates'}</p><button onClick={() => refresh.current()} disabled={loading}>{loading ? 'Updating…' : '↻ Refresh'}</button></div>
+    {error && <p role="alert" className={styles.warning}>{error}{board ? ' Showing the last received trains.' : ''}</p>}
     {stale && !error && <p className={styles.warning}>Updates unavailable — arrival times may be out of date.</p>}
-    <section aria-label="Service alerts">{feed && (feed.alertsUnavailable || staleFeed(feed.alertsTimestamp, now)) && <p className={styles.muted}>Service alerts are unavailable or out of date.</p>}{alerts.map((a, i) => <details key={`${a.id}:${i}`} className={styles.alert}><summary>{a.title || "Service change"}</summary><p>{a.description || "Check MTA for more details."}</p></details>)}</section>
-    <section aria-labelledby="arrivals-heading" aria-busy={loading}><div className={styles.heading}><h2 id="arrivals-heading">Next arrivals</h2><span>{line} · {direction === "N" ? "Northbound" : "Southbound"}</span></div>
-      {!arrivals.length && <p className={styles.empty}>{loading ? "Finding your trains…" : "No arrivals reported for this station and direction. Try another direction or refresh shortly."}</p>}
-      {arrivals.slice(0, 3).map(({ train, stop, time }) => {
-        const status = feed ? arrivalState(train, feed, now, !!error) : null;
-        const destination = train.stops.at(-1)?.name ?? "Destination unavailable";
-        const uncertain = !!status || time == null || time < now - 30;
-        const atStation = !status && train.vehicle?.stop === stop.id && train.vehicle.status === 1;
-        const approaching = !status && train.vehicle?.stop === stop.id && train.vehicle.status === 0;
-        return <details key={train.key} className={styles.card}><summary><div><span className={styles.destination}>Toward {destination}</span><span className={status ? styles.badge : styles.muted}>{status ?? (atStation ? "At station" : approaching ? "Approaching" : uncertain ? "Awaiting prediction" : "Expected arrival")}</span></div><div className={styles.eta}>{uncertain ? "—" : atStation ? "Now" : Math.max(0, Math.ceil((time! - now) / 60))}<small>{uncertain ? "Time uncertain" : atStation ? "" : "min"}</small></div><span className={styles.more}>Train details +</span></summary><div className={styles.details}><p>{status === "Possibly stalled" ? "No recent movement reported. This is an estimate, not a confirmed MTA delay." : "Arrival predictions can change. Times shown in New York time."}</p>{time != null && <p>Last prediction: {new Date(time * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })}</p>}<p>Remaining reported stops: {train.stops.map(s => s.name).join(" → ")}</p></div></details>;
-      })}
-      {arrivals.length > 3 && <p className={styles.muted}>{arrivals.length - 3} more trains reported beyond these arrivals.</p>}
+    <section aria-label="Service alerts">{board?.alertsUnavailable && <p className={styles.muted}>Service alerts are unavailable or out of date.</p>}{alerts.map((a,i) => <details key={`${a.id}:${i}`} className={styles.alert}><summary>{a.title || 'Service change'}</summary><p>{a.description}</p></details>)}</section>
+    <section aria-labelledby="arrivals" aria-busy={loading}><div className={styles.heading}><h2 id="arrivals">Next arrivals</h2><span>{arrivals.length} reported</span></div>
+      {!arrivals.length && <p className={styles.empty}>{loading ? 'Finding your next train…' : 'No arrivals reported for this station and direction. Try another direction or check service alerts.'}</p>}
+      {arrivals.slice(0,3).map(a => { const uncertain = stale || a.uncertain || a.time == null || a.time < now - 30; const status = stale ? 'Updates unavailable' : a.status; return <details key={a.id} className={styles.card}><summary><div><span className={styles.destination}>Toward {a.destination}</span><span className={uncertain ? styles.badge : styles.muted}>{status ?? (uncertain ? 'Awaiting prediction' : 'Expected arrival')}</span>{a.platform && <span className={styles.platform}>Track {a.platform}</span>}</div><div className={styles.eta}><span>{uncertain ? '—' : status === 'At station' ? 'Now' : Math.max(0, Math.ceil((a.time! - now)/60))}</span><small>{uncertain ? 'Time uncertain' : status === 'At station' ? '' : 'min'}</small></div><span className={styles.more}>Details & prediction ↗</span></summary><div className={styles.details}><p>{status === 'Possibly stalled' ? 'No recent movement reported. This is an estimate, not a confirmed delay.' : `Predictions supplied by ${city.agency} can change.`}</p>{a.time != null && <p>Last prediction: {new Date(a.time*1000).toLocaleTimeString('en-US', { timeZone: city.timezone, hour: 'numeric', minute: '2-digit' })} (local time)</p>}{a.stops.length > 0 && <p>Reported stops: {a.stops.join(' → ')}</p>}</div></details>; })}
     </section>
-    <footer className={styles.footer}>Updates every 30 seconds while this page is visible. Predictions provided by MTA.<br/><a href="https://www.mta.info/alerts" target="_blank" rel="noreferrer">MTA service status</a> · <a href="https://github.com/briansukhnandan/where-is-the-train">Source code</a></footer>
-  </main>;
+  </>;
 }

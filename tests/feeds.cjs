@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { parseFeed, parseAlerts } = require('../.test-build/api/gtfs.js');
-const { arrivalState, activeAlert } = require('../.test-build/arrival.js');
+const { parseFeed, parseAlerts } = require('../.test-build/app/api/gtfs.js');
+const { arrivalState, activeAlert } = require('../.test-build/app/arrival.js');
 const trip = { tripId: 'train', routeId: 'A', startDate: '20261213' };
 function fixture() {
   return { header: { timestamp: 1000 }, entity: [

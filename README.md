@@ -29,3 +29,33 @@ Feed references: https://www.mta.info/developers and
 https://www.mta.info/document/134521. The latter is an older MTA reference; movement
 semantics and coverage can vary across lines. Standard GTFS-RT fields are decoded;
 NYCT/Mercury-specific protobuf extensions are not currently decoded.
+
+## Multiple cities
+
+The city selector supports New York (existing MTA subway lines) and Boston
+(MBTA subway/light rail, including Green Line branches and Mattapan, plus commuter
+rail). Boston's rail route catalog and direction labels come directly from MBTA.
+The interface retains NYC's official route images and uses MBTA route colors.
+
+For reliable MBTA access, copy `.env.example` to `.env.local` and set
+`MBTA_API_KEY` using a key from https://api-v3.mbta.com/ . Restart the dev server.
+The key is used only on the server. Requests without a key work subject to MBTA's
+stricter shared-IP limits; rate-limit failures are shown with a retry message.
+
+`src/lib/transit/types.ts` defines the shared route, station, arrival and alert
+contracts. `providers/mta.ts` adapts the existing protobuf parser;
+`providers/mbta.ts` adapts MBTA V3 JSON:API, follows pagination, joins platforms to
+parent stations, and interprets statuses independently of MTA. MBTA subway status
+messages replace countdowns; commuter rail uses departures. Skipped/cancelled and
+unboardable predictions are omitted. Missing predictions retain MBTA's station
+catalog. No NYC movement-timestamp heuristic is applied to Boston.
+
+`GET /api/transit?city=boston` returns rail routes.
+`GET /api/transit?city=boston&line=Red` returns a normalized board.
+The existing `/api/trains?line=A` endpoint remains for compatibility.
+To add a city, register its display metadata in `cities.ts` and a provider in
+`providers/index.ts` implementing `routes()` and `board()`. The UI consumes only
+these common contracts; agency-specific interpretation belongs in the adapter.
+
+MBTA sources: https://api-v3.mbta.com/docs/swagger/index.html and
+https://www.mbta.com/developers/real-time-display-guidelines .
