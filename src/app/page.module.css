@@ -64,7 +64,7 @@
 .footer > span { display: block; color: #eee; font-size: 16px; font-weight: 600; margin-bottom: 8px; }
 @media (max-width: 480px) { .main { padding: 24px 16px; } .brand { margin-bottom: 30px; } .main .city { padding: 15px; } .cityTop { font-size: 18px; } .cityAgency { font-size: 11px; } .sectionLabel { letter-spacing: .3px; } .directions { flex-direction: column; } .card summary { padding: 18px; } }
 @media (prefers-reduced-motion: no-preference) { .main button { transition: background .15s, border-color .15s; } }
-.cities { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .directions { flex-wrap: wrap; }
 .statusEta { font-size: clamp(18px, 4vw, 26px); align-self: center; }
 @media (max-width: 640px) { .cities { grid-template-columns: 1fr; gap: 8px; } .main .city { padding: 14px 18px; } .cityAgency { margin-top: 4px; } }
@@ -72,3 +72,6 @@
 .busFilters label { min-width: 0; font-size: 14px; font-weight: 600; }
 .controls fieldset + label { display: block; margin-top: 20px; }
 .controls fieldset + label select { margin-bottom: 0; }
+
+.routeSelect { display: block; margin-top: 16px; font-size: 14px; font-weight: 600; }
+.routeSelect select { width: 100%; margin-top: 8px; padding: 12px; font-size: 16px; background: #1c1c1c; border: 1px solid #555; border-radius: 10px; }

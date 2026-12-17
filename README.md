@@ -1,12 +1,13 @@
 # transitdaemon
 
 [transitdaemon](https://transitdaemon.com) tracks live bus and train arrivals
-in New York, Boston, and Washington, DC.
+in New York, Boston, Philadelphia, and Washington, DC.
 
 | City | Supported services |
 | --- | --- |
 | New York (MTA) | Subway and buses across all five boroughs |
 | Boston (MBTA) | Subway, light rail (including Green Line branches and Mattapan), and commuter rail |
+| Philadelphia (SEPTA) | Subway and Norristown High Speed Line, Regional Rail, buses, and trolleys |
 | Washington, DC (WMATA) | All six Metrorail lines |
 
 Choose a city, route, stop, and direction to see up to three upcoming arrivals.
@@ -87,6 +88,21 @@ To add a city, register its display metadata in `cities.ts` and a provider in
 
 MBTA sources: https://api-v3.mbta.com/docs/swagger/index.html and
 https://www.mbta.com/developers/real-time-display-guidelines .
+
+## Philadelphia (SEPTA)
+
+Choose Subway, Regional Rail, Bus, or Trolley, then a route and direction.
+The stop list follows that direction’s published stop order. Look under Bus
+for overnight Owl routes and replacement shuttles.
+
+The SEPTA provider reads the [public GTFS schedule](https://www3.septa.org/developer/gtfs_public.zip)
+and caches the route catalog in memory for six hours. No API key is required.
+Subway, bus, and trolley predictions use stop times from the transit feed.
+Regional Rail estimates apply reported delays to the matching train’s
+timetable. A listed route can have no current predictions.
+
+`/api/transit?city=philly` lists routes. Add `&line=L1` for the Market–Frankford
+board or `&line=AIR` for the Airport Line.
 
 ## Washington, DC (WMATA)
 

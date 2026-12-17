@@ -59,7 +59,20 @@ function RailPicker({ city, heading }: PickerProps) {
     <section className={styles.routePanel} aria-label="Choose a line">{heading}
       {loading && <p role="status" className={styles.empty}>Loading {city.agency} lines…</p>}
       {error && <div role="alert" className={styles.warning}>{error} <button onClick={() => setRetry(r => r+1)}>Try again</button></div>}
-      {Array.from(new Set(routes.map(r => r.mode))).map(mode => <div key={mode}><p className={styles.mode}>{mode}</p><div className={styles.lines}>{routes.filter(r => r.mode === mode).map(r => <button key={r.id} aria-pressed={selected === r.id} onClick={() => setSelected(r.id)} className={styles.line} aria-label={r.name}>{r.icon ? <Image src={r.icon} alt="" width={32} height={32}/> : <><span className={styles.routeDot} style={{background: r.color}} aria-hidden="true"/><span>{r.name}</span></>}</button>)}</div></div>)}
+      {city.id === 'philly' && route ? <>
+        <div className={styles.directions} role="group" aria-label="Travel mode">
+          {['Subway', 'Regional Rail', 'Bus', 'Trolley'].map(mode => {
+            const first = routes.find(r => r.mode === mode);
+            return first && <button key={mode} aria-pressed={route.mode === mode}
+              onClick={() => setSelected(first.id)}>{mode}</button>;
+          })}
+        </div>
+        <label className={styles.routeSelect}>Route
+          <select value={route.id} onChange={e => setSelected(e.target.value)}>
+            {routes.filter(r => r.mode === route.mode).map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+          </select>
+        </label>
+      </> : Array.from(new Set(routes.map(r => r.mode))).map(mode => <div key={mode}><p className={styles.mode}>{mode}</p><div className={styles.lines}>{routes.filter(r => r.mode === mode).map(r => <button key={r.id} aria-pressed={selected === r.id} onClick={() => setSelected(r.id)} className={styles.line} aria-label={r.name}>{r.icon ? <Image src={r.icon} alt="" width={32} height={32}/> : <><span className={styles.routeDot} style={{background: r.color}} aria-hidden="true"/><span>{r.name}</span></>}</button>)}</div></div>)}
     </section>
     {route && <RouteTracker key={`${city.id}:${route.id}`} city={city} route={route}/>}
   </>;
@@ -169,7 +182,7 @@ function RouteTracker({ city, route }: { city: City; route: Route }) {
   const [direction, setDirection] = useState(route.directions[0]?.id ?? '');
   const live = useBoard(`/api/transit?city=${city.id}&line=${encodeURIComponent(route.id)}`);
   const { board, loading } = live;
-  const stations = board?.stations ?? [];
+  const stations = (board?.stations ?? []).filter(s => s.direction == null || s.direction === direction);
   const selected = stations.some(s => s.id === station) ? station : stations[0]?.id ?? '';
   const stationArrivals = board?.arrivals.filter(a => a.station === selected) ?? [];
   const directions = board?.directions ?? route.directions.map(direction => {
@@ -181,8 +194,24 @@ function RouteTracker({ city, route }: { city: City; route: Route }) {
   });
   const selectedDirection = directions.some(d => d.id === direction) ? direction : directions[0]?.id ?? '';
   const arrivals = stationArrivals.filter(a => selectedDirection === 'all' || a.direction === selectedDirection).sort((a,b) => (a.headline ? -Infinity : a.time ?? Infinity) - (b.headline ? -Infinity : b.time ?? Infinity));
+  const directionPicker = <fieldset>
+    <legend>{board?.directions ? 'Destination' : 'Direction'}</legend>
+    <div className={styles.directions}>{directions.map(d =>
+      <button key={d.id} aria-pressed={selectedDirection === d.id} onClick={() => setDirection(d.id)}>{d.name}</button>
+    )}</div>
+  </fieldset>;
   return <>
-    <section className={styles.controls} aria-label="Choose your stop"><div className={styles.sectionLabel}><span>02 / YOUR STOP</span><span>{route.name}</span></div><label>Station<select value={selected} onChange={e => setStation(e.target.value)} disabled={!stations.length}>{!stations.length && <option value="">{loading ? 'Loading stations…' : 'No stations available'}</option>}{stations.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label><fieldset><legend>{board?.directions ? 'Destination' : 'Direction'}</legend><div className={styles.directions}>{directions.map(d => <button key={d.id} aria-pressed={selectedDirection === d.id} onClick={() => setDirection(d.id)}>{d.name}</button>)}</div></fieldset></section>
+    <section className={styles.controls} aria-label="Choose your stop">
+      <div className={styles.sectionLabel}><span>02 / YOUR STOP</span><span>{route.name}</span></div>
+      {city.id === 'philly' && directionPicker}
+      <label>{route.mode === 'Bus' || route.mode === 'Trolley' ? 'Stop' : 'Station'}
+        <select value={selected} onChange={e => setStation(e.target.value)} disabled={!stations.length}>
+          {!stations.length && <option value="">{loading ? 'Loading stops…' : 'No stops available'}</option>}
+          {stations.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+      </label>
+      {city.id !== 'philly' && directionPicker}
+    </section>
     <ArrivalList live={live} city={city} selected={selected} arrivals={arrivals}/>
   </>;
 }
