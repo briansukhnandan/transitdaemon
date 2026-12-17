@@ -1,11 +1,12 @@
 # transitdaemon
 
 [transitdaemon](https://transitdaemon.com) tracks live bus and train arrivals
-in New York, Boston, Philadelphia, and Washington, DC.
+in New York, Baltimore, Boston, Philadelphia, and Washington, DC.
 
 | City | Supported services |
 | --- | --- |
 | New York (MTA) | Subway and buses across all five boroughs |
+| Baltimore (MARC) | Penn, Camden, and Brunswick commuter rail lines |
 | Boston (MBTA) | Subway, light rail (including Green Line branches and Mattapan), and commuter rail |
 | Philadelphia (SEPTA) | Subway and Norristown High Speed Line, Regional Rail, buses, and trolleys |
 | Washington, DC (WMATA) | All six Metrorail lines |
@@ -59,6 +60,19 @@ Feed references: https://www.mta.info/developers and
 https://www.mta.info/document/134521. The latter is an older MTA reference; movement
 semantics and coverage can vary across lines. Standard GTFS-RT fields are decoded;
 NYCT/Mercury-specific protobuf extensions are not currently decoded.
+
+## Baltimore (MARC)
+
+Choose the Penn, Camden, or Brunswick Line, then a direction and boarding
+station. The board shows departures in the next 24 hours. Each card includes
+the train number, destination, and local departure time. **Scheduled** times
+come from the published timetable. **Live estimate** means a trip update
+provided a departure time or delay.
+
+The provider uses [Maryland MTA’s public feeds](https://www.mta.maryland.gov/developer-resources)
+for schedules, trip updates, and service alerts. No API key is required.
+`/api/transit?city=baltimore` lists the lines. Add `&line=penn`, `&line=camden`,
+or `&line=brunswick` to fetch a board.
 
 ## Boston (MBTA)
 
