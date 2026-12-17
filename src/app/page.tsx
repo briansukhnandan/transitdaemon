@@ -34,7 +34,7 @@ function CityTracker({ city }: { city: City }) {
   return <>
     {bus ? <BusPicker city={city} heading={heading}/> : <RailPicker city={city} heading={heading}/>}
     <footer className={styles.footer}>
-      <span>Built for the journey.</span>
+      <span>Built for your journey ツ</span>
       <p>{city.id === 'baltimore' ? 'Schedules and live estimates' : 'Live predictions'} from {city.agency}. Refreshes every minute while visible.</p>
       <p><a href={city.statusUrl} target="_blank" rel="noreferrer">{city.agency} service status ↗</a> · <a href="https://github.com/briansukhnandan/transitdaemon">Source code</a></p>
       <p><a href="https://briansukhnandan.xyz">See more of my work!</a></p>
