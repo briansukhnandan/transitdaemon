@@ -26,13 +26,14 @@ function CityTracker({ city }: { city: City }) {
   const [bus, setBus] = useState(false);
   const heading = <>
       <div className={styles.sectionLabel}><span>01 / YOUR LINE</span><span>{city.name} · {city.agency}</span></div>
-      {city.id === 'nyc' && <div className={styles.directions} role="group" aria-label="Travel mode">
+      {(city.id === 'nyc' || city.id === 'atlanta') && <div className={styles.directions} role="group" aria-label="Travel mode">
         <button aria-pressed={!bus} onClick={() => setBus(false)}>Train</button>
         <button aria-pressed={bus} onClick={() => setBus(true)}>Bus</button>
       </div>}
   </>;
   return <>
-    {bus ? <BusPicker city={city} heading={heading}/> : <RailPicker city={city} heading={heading}/>}
+    {bus && city.id === 'nyc' ? <BusPicker city={city} heading={heading}/> :
+      <RoutePicker key={String(bus)} city={city} heading={heading} bus={bus}/>}
     <footer className={styles.footer}>
       <span>Built for your journey ツ</span>
       <p>{city.id === 'baltimore' ? 'Schedules and live estimates' : 'Live predictions'} from {city.agency}. Refreshes every minute while visible.</p>
@@ -43,7 +44,8 @@ function CityTracker({ city }: { city: City }) {
 }
 type PickerProps = { city: City; heading: React.ReactNode };
 
-function RailPicker({ city, heading }: PickerProps) {
+function RoutePicker({ city, heading, bus }: PickerProps & { bus: boolean }) {
+  const url = `/api/transit?city=${city.id}${bus ? '&mode=bus' : ''}`;
   const [routes, setRoutes] = useState<Route[]>([]);
   const [selected, setSelected] = useState('');
   const [error, setError] = useState('');
@@ -52,15 +54,19 @@ function RailPicker({ city, heading }: PickerProps) {
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setError('');
-    get<{routes: Route[]}>(`/api/transit?city=${city.id}`, controller.signal).then(data => { setRoutes(data.routes); setSelected(data.routes[0]?.id ?? ''); }).catch(e => { if (!controller.signal.aborted) setError(e.message); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    get<{routes: Route[]}>(url, controller.signal).then(data => { setRoutes(data.routes); setSelected(data.routes[0]?.id ?? ''); }).catch(e => { if (!controller.signal.aborted) setError(e.message); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [city.id, retry]);
+  }, [url, retry]);
   const route = routes.find(r => r.id === selected);
   return <>
     <section className={styles.routePanel} aria-label="Choose a line">{heading}
       {loading && <p role="status" className={styles.empty}>Loading {city.agency} lines…</p>}
       {error && <div role="alert" className={styles.warning}>{error} <button onClick={() => setRetry(r => r+1)}>Try again</button></div>}
-      {city.id === 'philly' && route ? <>
+      {bus && route ? <label className={styles.routeSelect}>Bus route
+        <select value={route.id} onChange={e => setSelected(e.target.value)}>
+          {routes.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+        </select>
+      </label> : city.id === 'philly' && route ? <>
         <div className={styles.directions} role="group" aria-label="Travel mode">
           {['Subway', 'Regional Rail', 'Bus', 'Trolley'].map(mode => {
             const first = routes.find(r => r.mode === mode);
@@ -75,7 +81,7 @@ function RailPicker({ city, heading }: PickerProps) {
         </label>
       </> : Array.from(new Set(routes.map(r => r.mode))).map(mode => <div key={mode}><p className={styles.mode}>{mode}</p><div className={styles.lines}>{routes.filter(r => r.mode === mode).map(r => <button key={r.id} aria-pressed={selected === r.id} onClick={() => setSelected(r.id)} className={styles.line} aria-label={r.name}>{r.icon ? <Image src={r.icon} alt="" width={32} height={32}/> : <><span className={styles.routeDot} style={{background: r.color}} aria-hidden="true"/><span>{r.name}</span></>}</button>)}</div></div>)}
     </section>
-    {route && <RouteTracker key={`${city.id}:${route.id}`} city={city} route={route}/>}
+    {route && <RouteTracker key={`${city.id}:${route.id}`} city={city} route={route} url={url}/>}
   </>;
 }
 
@@ -178,16 +184,16 @@ function useBoard(url: string) {
   return { board, error, loading, now, refresh };
 }
 
-function RouteTracker({ city, route }: { city: City; route: Route }) {
+function RouteTracker({ city, route, url }: { city: City; route: Route; url: string }) {
   const [station, setStation] = useState('');
   const [direction, setDirection] = useState(route.directions[0]?.id ?? '');
-  const live = useBoard(`/api/transit?city=${city.id}&line=${encodeURIComponent(route.id)}`);
+  const live = useBoard(`${url}&line=${encodeURIComponent(route.id)}`);
   const { board, loading } = live;
   const stations = (board?.stations ?? []).filter(s => s.direction == null || s.direction === direction);
   const selected = stations.some(s => s.id === station) ? station : stations[0]?.id ?? '';
   const stationArrivals = board?.arrivals.filter(a => a.station === selected) ?? [];
   const directions = board?.directions ?? route.directions.map(direction => {
-    if (city.id !== 'nyc' || route.id === 'A') return direction;
+    if ((city.id !== 'nyc' && city.id !== 'atlanta') || route.id === 'A') return direction;
     const trains = stationArrivals.filter(a => a.direction === direction.id);
     const terminal = trains[0]?.destination;
     if (!terminal || !trains.every(a => a.destination === terminal)) return direction;
@@ -195,7 +201,7 @@ function RouteTracker({ city, route }: { city: City; route: Route }) {
   });
   const selectedDirection = directions.some(d => d.id === direction) ? direction : directions[0]?.id ?? '';
   const arrivals = stationArrivals.filter(a => selectedDirection === 'all' || a.direction === selectedDirection).sort((a,b) => (a.headline ? -Infinity : a.time ?? Infinity) - (b.headline ? -Infinity : b.time ?? Infinity));
-  const directionFirst = city.id === 'philly' || city.id === 'baltimore';
+  const directionFirst = city.id === 'philly' || city.id === 'baltimore' || route.mode === 'Bus';
   const directionPicker = <fieldset>
     <legend>{board?.directions ? 'Destination' : 'Direction'}</legend>
     <div className={styles.directions}>{directions.map(d =>
@@ -229,10 +235,10 @@ function ArrivalList({ live, city, selected, arrivals, bus = false }: {
     {error && <p role="alert" className={styles.warning}>{error}{board ? ' Showing the last received predictions.' : ''}</p>}
     {board?.scheduleOnly && !error && <p role="status" className={styles.warning}>Live updates unavailable. Showing scheduled MARC departures.</p>}
     {stale && !error && <p className={styles.warning}>Updates unavailable — arrival times may be out of date.</p>}
-    <section aria-label="Service alerts">{board?.alertsUnavailable && <p className={styles.muted}>{bus ? <a href={city.statusUrl} target="_blank" rel="noreferrer">Check MTA bus service alerts ↗</a> : 'Service alerts are unavailable or out of date.'}</p>}{alerts.map((a,i) => <details key={`${a.id}:${i}`} className={styles.alert}><summary>{a.title || 'Service change'}</summary><p>{a.description}</p></details>)}</section>
+    <section aria-label="Service alerts">{board?.alertsUnavailable && <p className={styles.muted}>{bus || city.id === 'atlanta' ? <a href={city.statusUrl} target="_blank" rel="noreferrer">Check {bus ? 'MTA bus' : city.agency} service alerts ↗</a> : 'Service alerts are unavailable or out of date.'}</p>}{alerts.map((a,i) => <details key={`${a.id}:${i}`} className={styles.alert}><summary>{a.title || 'Service change'}</summary><p>{a.description}</p></details>)}</section>
     <section aria-labelledby="arrivals" aria-busy={loading}><div className={styles.heading}><h2 id="arrivals">{city.id === 'baltimore' ? 'Next departures' : 'Next arrivals'}</h2><span>{arrivals.length} reported</span></div>
       {!arrivals.length && <p className={styles.empty}>{loading ? 'Finding your next arrival…' : city.id === 'baltimore' ? 'No departures in the next 24 hours for this station and direction.' : 'No arrivals reported for this stop and direction.'}</p>}
-      {arrivals.slice(0,3).map(a => { const uncertain = stale || a.uncertain || (!a.headline && (a.time == null || a.time < now - 30)); const status = stale ? 'Updates unavailable' : a.status; return <details key={a.id} className={styles.card}><summary><div><span className={styles.destination}>Toward {a.destination}</span><span className={uncertain ? styles.badge : styles.muted}>{status ?? (uncertain ? 'Awaiting prediction' : 'Expected arrival')}</span>{a.cars && <span className={styles.platform}>{a.cars} cars</span>}{a.platform && <span className={styles.platform}>Track {a.platform}</span>}</div><div className={`${styles.eta} ${a.headline && !uncertain ? styles.statusEta : ''}`}><span>{uncertain ? '—' : a.headline ? a.headline : status === 'At station' ? 'Now' : Math.max(0, Math.ceil((a.time! - now)/60))}</span><small>{uncertain ? 'Time uncertain' : a.headline || status === 'At station' ? '' : 'min'}</small></div><span className={styles.more}>{a.scheduled ? 'Schedule details' : 'Details & prediction'} ↗</span></summary><div className={styles.details}><p>{a.scheduled ? 'This time comes from the MARC timetable. Live delays may affect departure.' : status === 'Possibly stalled' ? 'No recent movement reported. This is an estimate, not a confirmed delay.' : `Predictions supplied by ${city.agency} can change.`}</p>{a.time != null && <p>{a.scheduled ? 'Scheduled departure' : 'Last prediction'}: {new Date(a.time*1000).toLocaleTimeString('en-US', { timeZone: city.timezone, hour: 'numeric', minute: '2-digit' })} (local time)</p>}{a.stops.length > 0 && <p>Reported stops: {a.stops.join(' → ')}</p>}</div></details>; })}
+      {arrivals.slice(0,3).map(a => { const uncertain = stale || a.uncertain || (!a.headline && (a.time == null || a.time < now - 30)); const status = stale ? 'Updates unavailable' : a.status; return <details key={a.id} className={styles.card}><summary><div><span className={styles.destination}>Toward {a.destination}</span><span className={uncertain ? styles.badge : styles.muted}>{status ?? (uncertain ? 'Awaiting prediction' : 'Expected arrival')}</span>{a.cars && <span className={styles.platform}>{a.cars} cars</span>}{a.platform && <span className={styles.platform}>Track {a.platform}</span>}</div><div className={`${styles.eta} ${a.headline && !uncertain ? styles.statusEta : ''}`}><span>{uncertain ? '—' : a.headline ? a.headline : status === 'At station' ? 'Now' : Math.max(0, Math.ceil((a.time! - now)/60))}</span><small>{uncertain ? 'Time uncertain' : a.headline || status === 'At station' ? '' : 'min'}</small></div><span className={styles.more}>{a.scheduled ? 'Schedule details' : 'Details & prediction'} ↗</span></summary><div className={styles.details}><p>{a.scheduled ? `This time comes from the ${city.agency} timetable. Live delays may affect service.` : status === 'Possibly stalled' ? 'No recent movement reported. This is an estimate, not a confirmed delay.' : `Predictions supplied by ${city.agency} can change.`}</p>{a.time != null && <p>{a.scheduled ? 'Scheduled time' : 'Last prediction'}: {new Date(a.time*1000).toLocaleTimeString('en-US', { timeZone: city.timezone, hour: 'numeric', minute: '2-digit' })} (local time)</p>}{a.stops.length > 0 && <p>Reported stops: {a.stops.join(' → ')}</p>}</div></details>; })}
     </section>
   </>;
 }

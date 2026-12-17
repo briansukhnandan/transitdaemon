@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getProvider } from '../../../lib/transit/providers';
 export async function GET(request: NextRequest) {
   const city = request.nextUrl.searchParams.get('city') ?? 'nyc';
-  const provider = getProvider(city);
+  const provider = getProvider(city, request.nextUrl.searchParams.get('mode'));
   if (!provider) return NextResponse.json({ error: 'Unknown city' }, { status: 400 });
   try {
     const routes = await provider.routes();

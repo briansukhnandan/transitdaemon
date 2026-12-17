@@ -1,11 +1,12 @@
 # transitdaemon
 
 [transitdaemon](https://transitdaemon.com) tracks live bus and train arrivals
-in New York, Baltimore, Boston, Philadelphia, and Washington, DC.
+in New York, Atlanta, Baltimore, Boston, Philadelphia, and Washington, DC.
 
 | City | Supported services |
 | --- | --- |
 | New York (MTA) | Subway and buses across all five boroughs |
+| Atlanta (MARTA) | Red, Gold, Blue, and Green rail lines and buses |
 | Baltimore (MARC) | Penn, Camden, and Brunswick commuter rail lines |
 | Boston (MBTA) | Subway, light rail (including Green Line branches and Mattapan), and commuter rail |
 | Philadelphia (SEPTA) | Subway and Norristown High Speed Line, Regional Rail, buses, and trolleys |
@@ -60,6 +61,21 @@ Feed references: https://www.mta.info/developers and
 https://www.mta.info/document/134521. The latter is an older MTA reference; movement
 semantics and coverage can vary across lines. Standard GTFS-RT fields are decoded;
 NYCT/Mercury-specific protobuf extensions are not currently decoded.
+
+## Atlanta (MARTA)
+
+Select Train for the Red, Gold, Blue, or Green Line. Rail arrivals use the
+[realtime rail API](https://itsmarta.com/app-developer-resources.aspx).
+Set `MARTA_API_KEY` in the server environment or `.env.local` before starting
+the app. For Vercel, set the same variable and redeploy.
+
+Bus routes use MARTA’s public GTFS schedule and trip updates without a key.
+Choose Bus, then a route, direction, and stop. The first bus request loads
+the schedule. Live bus predictions match scheduled trips by trip ID and stop
+sequence. Both modes link to MARTA service alerts.
+
+`/api/transit?city=atlanta&line=RED` returns a rail board.
+`/api/transit?city=atlanta&mode=bus&line=17` returns a bus board.
 
 ## Baltimore (MARC)
 
