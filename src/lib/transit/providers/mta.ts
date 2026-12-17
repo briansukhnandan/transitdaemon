@@ -1,14 +1,8 @@
-import { transit_realtime as RT } from 'gtfs-realtime-bindings';
 import { TRAIN_LINE_TO_URL_MAP, TRAIN_LINE_TO_COLOR, TRAIN_LINE_TO_TERMINATING_STOPS } from '../../../app/util';
-import { parseFeed, parseAlerts, seconds } from '../../../app/api/gtfs';
+import { parseFeed, parseAlerts, readSubwayFeed, seconds } from '../../../app/api/gtfs';
 import { activeAlert, arrivalState, staleFeed } from '../../../app/arrival';
 import type { Board, Route, TransitProvider } from '../types';
 import { parent, subwayStations } from './subwayOrder';
-async function read(url: string) {
-  const r = await fetch(url, { next: { revalidate: 15 }, signal: AbortSignal.timeout(10000) });
-  if (!r.ok) throw new Error('MTA updates are unavailable. Please try again.');
-  return RT.FeedMessage.decode(new Uint8Array(await r.arrayBuffer()));
-}
 export const mta: TransitProvider = {
   async routes() {
     return Object.keys(TRAIN_LINE_TO_URL_MAP).map(id => ({
@@ -20,7 +14,7 @@ export const mta: TransitProvider = {
     }));
   },
   async board(route: Route): Promise<Board> {
-    const [trips, alerts] = await Promise.allSettled([read(TRAIN_LINE_TO_URL_MAP[route.id]), read('https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Fsubway-alerts')]);
+    const [trips, alerts] = await Promise.allSettled([readSubwayFeed(TRAIN_LINE_TO_URL_MAP[route.id]), readSubwayFeed('https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Fsubway-alerts')]);
     if (trips.status === 'rejected') throw trips.reason;
     const feed = parseFeed(trips.value, route.id);
     const now = Date.now() / 1000;

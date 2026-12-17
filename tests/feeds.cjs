@@ -63,3 +63,24 @@ test('a northbound diversion stays between its neighboring stations', () => {
   const stops = ['F04N', 'X01N', 'F03N'].map(id => ({ id, name: id }));
   assert.deepEqual(subwayStations('F', [{ stops }]).map(s => s.id), ['F03', 'X01', 'F04']);
 });
+
+test('the first NYC request after an idle period waits for new data and shares the fetch', async t => {
+  const { readSubwayFeed } = require('../.test-build/app/api/gtfs.js');
+  const { transit_realtime: RT } = require('gtfs-realtime-bindings');
+  let now = 1000;
+  t.mock.method(Date, 'now', () => now * 1000);
+  const fetchFeed = t.mock.method(global, 'fetch', async (url, options) => {
+    assert.equal(options.cache, 'no-store');
+    const header = { gtfsRealtimeVersion: '2.0', timestamp: now };
+    return new Response(RT.FeedMessage.encode({ header, entity: [] }).finish());
+  });
+  const read = () => readSubwayFeed('https://example.test/nyc');
+  await read();
+  now += 10;
+  await read();
+  assert.equal(fetchFeed.mock.callCount(), 1);
+  now += 170;
+  const feeds = await Promise.all([read(), read()]);
+  assert.equal(fetchFeed.mock.callCount(), 2);
+  for (const feed of feeds) assert.equal(Number(feed.header.timestamp), now);
+});
