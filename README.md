@@ -11,7 +11,7 @@ in New York, Boston, Philadelphia, and Washington, DC.
 | Washington, DC (WMATA) | All six Metrorail lines |
 
 Choose a city, route, stop, and direction to see up to three upcoming arrivals.
-Tap an arrival card for details. The board refreshes every 30 seconds while
+Tap an arrival card for details. The board refreshes every minute while
 visible and when you return to the page. If a refresh fails or the data is more
 than two minutes old, the board keeps the last predictions and hides countdowns.
 
