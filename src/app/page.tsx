@@ -15,7 +15,7 @@ async function get<T>(url: string, signal: AbortSignal): Promise<T> {
 export default function Home() {
   const [city, setCity] = useState(cities[0]);
   return <main className={styles.main}>
-    <header className={styles.hero}><div className={styles.brand}><span className={styles.brandMark} aria-hidden="true">↗</span><span>transitdaemon<span className={styles.brandSub}>A little less waiting.</span></span></div><p className={styles.eyebrow}>LIVE RAIL ARRIVALS</p><h1>Your next train.<br/><span>In your city.</span></h1><p className={styles.muted}>Pick a city. Find your line. Know when to go.</p></header>
+    <header className={styles.hero}><div className={styles.brand}><span className={styles.brandMark} aria-hidden="true">↗</span><span>transitdaemon<span className={styles.brandSub}>A little less waiting.</span></span></div><p className={styles.eyebrow}>LIVE RAIL ARRIVALS</p><h1>Find your Line<br/><span>Know when to arrive</span></h1></header>
     <nav className={styles.cities} aria-label="Choose a city">{cities.map(c => <button key={c.id} aria-pressed={city.id === c.id} onClick={() => setCity(c)} className={styles.city}><span className={styles.cityTop}><span>{c.name}</span><span aria-hidden="true">{city.id === c.id ? '●' : '↗'}</span></span><span className={styles.cityAgency}>{c.agency} · {c.service}</span></button>)}</nav>
     <CityTracker key={city.id} city={city}/>
   </main>;
@@ -40,7 +40,12 @@ function CityTracker({ city }: { city: City }) {
       {Array.from(new Set(routes.map(r => r.mode))).map(mode => <div key={mode}><p className={styles.mode}>{mode}</p><div className={styles.lines}>{routes.filter(r => r.mode === mode).map(r => <button key={r.id} aria-pressed={selected === r.id} onClick={() => setSelected(r.id)} className={styles.line} aria-label={r.name}>{r.icon ? <Image src={r.icon} alt="" width={32} height={32}/> : <><span className={styles.routeDot} style={{background: r.color}} aria-hidden="true"/><span>{r.name}</span></>}</button>)}</div></div>)}
     </section>
     {route && <RouteTracker key={`${city.id}:${route.id}`} city={city} route={route}/>}
-    <footer className={styles.footer}><span>Built for the journey.</span><p>Live predictions from {city.agency}. Refreshes every 30 seconds while visible.</p><a href={city.statusUrl} target="_blank" rel="noreferrer">{city.agency} service status ↗</a> · <a href="https://github.com/briansukhnandan/where-is-the-train">Source code</a></footer>
+    <footer className={styles.footer}>
+      <span>Built for the journey.</span>
+      <p>Live predictions from {city.agency}. Refreshes every 30 seconds while visible.</p>
+      <p><a href={city.statusUrl} target="_blank" rel="noreferrer">{city.agency} service status ↗</a> · <a href="https://github.com/briansukhnandan/where-is-the-train">Source code</a></p>
+      <p><a href="https://briansukhnandan.xyz">See more of my work!</a></p>
+    </footer>
   </>;
 }
 function RouteTracker({ city, route }: { city: City; route: Route }) {
