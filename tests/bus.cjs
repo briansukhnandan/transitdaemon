@@ -25,8 +25,8 @@ test('OneBusAway route and stop IDs carry through to SIRI predictions', async t 
     }
     if (url.pathname.includes('stops-for-route')) {
       return Response.json({ data: {
-        references: { stops: [{ id: 'MTA_100001', name: 'Grand Concourse' }] },
-        entry: { stopGroupings: [{ stopGroups: [{ id: '0', name: { names: ['Riverdale'] }, stopIds: ['MTA_100001'] }] }] },
+        references: { stops: [{ id: 'MTA_100002', name: 'Broadway' }, { id: 'MTA_100001', name: 'Grand Concourse' }] },
+        entry: { stopGroupings: [{ stopGroups: [{ id: '0', name: { names: ['Riverdale'] }, stopIds: ['MTA_100001', 'MTA_100002'] }] }] },
       } });
     }
     assert.equal(url.searchParams.get('LineRef'), route);
@@ -39,7 +39,7 @@ test('OneBusAway route and stop IDs carry through to SIRI predictions', async t 
   const routes = await busRoutes();
   assert.deepEqual(routes, [{ id: route, name: 'Bx1', borough: 'Bronx' }]);
   const [direction] = await busDirections(routes[0].id);
-  assert.equal(direction.stops[0].name, 'Grand Concourse');
+  assert.deepEqual(direction.stops.map(s => s.name), ['Grand Concourse', 'Broadway']);
   const board = await busBoard(route, direction.id, direction.stops[0].id);
   assert.equal(board.arrivals[0].time - board.timestamp, 300);
 });

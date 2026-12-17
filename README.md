@@ -24,7 +24,7 @@ Run `npm install`, then `npm run dev`. `npm test` runs feed regression checks;
 ## New York (MTA)
 
 Step 1 defaults to **Train**. Switch to **Bus** to choose a borough and route.
-In Step 2, pick a direction to see the stops served in that direction. Each stop
+In Step 2, pick a direction to see bus stops in travel order. Each stop
 includes its six-digit MTA code. The bus board links to MTA service alerts.
 
 ### Buses
@@ -41,8 +41,8 @@ include `direction` and `stop` to fetch arrivals.
 
 ### Subway
 
-Station choices come from the current feed, so a station may disappear when
-no trips report it. Direction buttons show destinations. The A train groups
+Stations follow MTA route order in both directions. The list uses stops from
+the current feed, so a station may disappear when no trips report it. Direction buttons show destinations. The A train groups
 Queens-bound branches under **Towards Queens**. Each card shows the individual
 train’s reported destination.
 

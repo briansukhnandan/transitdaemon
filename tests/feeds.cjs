@@ -48,3 +48,18 @@ test('empty feeds are valid and cancelled trips disappear', () => {
   const raw = fixture(); raw.entity[0].tripUpdate.trip = { ...trip, scheduleRelationship: 3 };
   assert.equal(parseFeed(raw, 'A').trains.length, 0);
 });
+
+const { subwayStations } = require('../.test-build/lib/transit/providers/subwayOrder.js');
+
+test('F stations follow the line across overlapping trips in either direction', () => {
+  const train = (...ids) => ({ stops: ids.map(id => ({ id, name: id.slice(0, 3) })) });
+  const trips = [train('F04N', 'F03N', 'F02N'), train('F01S', 'F02S', 'F04S', 'D43S')];
+  const expected = ['F01', 'F02', 'F03', 'F04', 'D43'];
+  assert.deepEqual(subwayStations('F', trips).map(s => s.id), expected);
+  assert.deepEqual(subwayStations('F', trips.reverse()).map(s => s.id), expected);
+});
+
+test('a northbound diversion stays between its neighboring stations', () => {
+  const stops = ['F04N', 'X01N', 'F03N'].map(id => ({ id, name: id }));
+  assert.deepEqual(subwayStations('F', [{ stops }]).map(s => s.id), ['F03', 'X01', 'F04']);
+});
