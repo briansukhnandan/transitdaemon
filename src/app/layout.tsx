@@ -10,14 +10,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "transitdaemon",
-    title: "transitdaemon | Your next train. In your city.",
+    title: "transitdaemon | Realtime transit updates.",
     description: "Live transit arrivals for New York, Atlanta, Baltimore, Boston, Philadelphia, and Washington, DC. A little less waiting.",
     url: "/",
   },
   twitter: {
     card: "summary",
-    title: "transitdaemon | Live transit arrivals",
-    description: "Your next train. In your city. Live arrivals for New York, Atlanta, Baltimore, Boston, Philadelphia, and Washington, DC.",
+    title: "transitdaemon | Realtime transit updates.",
+    description: "Live transit arrivals for New York, Atlanta, Baltimore, Boston, Philadelphia, and Washington, DC.",
   },
   description: "Live transit arrivals for New York, Atlanta, Baltimore, Boston, Philadelphia, and Washington, DC. Choose your city, line, and station.",
 };
