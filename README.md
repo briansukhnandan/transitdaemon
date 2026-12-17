@@ -1,24 +1,51 @@
 # transitdaemon
 
-Your next train. In your city. A mobile-friendly rail tracker for New York (MTA),
-Boston (MBTA), and Washington, DC (WMATA), with live arrivals and service alerts.
+[transitdaemon](https://transitdaemon.com) tracks live bus and train arrivals
+in New York, Boston, and Washington, DC.
 
-Website: https://transitdaemon.com
+| City | Supported services |
+| --- | --- |
+| New York (MTA) | Subway and buses across all five boroughs |
+| Boston (MBTA) | Subway, light rail (including Green Line branches and Mattapan), and commuter rail |
+| Washington, DC (WMATA) | All six Metrorail lines |
+
+Choose a city, route, stop, and direction to see up to three upcoming arrivals.
+Tap an arrival card for details. The board refreshes every 30 seconds while
+visible and when you return to the page. If a refresh fails or the data is more
+than two minutes old, the board keeps the last predictions and hides countdowns.
 
 ## Development
 
 Run `npm install`, then `npm run dev`. `npm test` runs feed regression checks;
 `npm run build` validates the production bundle.
 
-The mobile view shows the next three reported trains for a line, station and
-platform direction. Station choices are the union of stops in the current feed,
-not a complete static route map. A station missing from the live feed may therefore
-not be selectable. Details expand by tapping each arrival card.
+## New York (MTA)
+
+Step 1 defaults to **Train**. Switch to **Bus** to choose a borough and route.
+In Step 2, pick a direction to see the stops served in that direction. Each stop
+includes its six-digit MTA code. The bus board links to MTA service alerts.
+
+### Buses
+
+The bus tracker works without a key using public MTA Bus Time mobile pages.
+To use the developer APIs, [request a Bus Time key](https://register.developer.obanyc.com/),
+set `MTA_BUS_TIME_KEY` in `.env.local`, and restart the dev server. For Vercel,
+set the same server-side variable and redeploy.
+
+With a key, `src/lib/transit/providers/bus.ts` uses OneBusAway REST for routes
+and stops and SIRI Stop Monitoring for live predictions. `GET /api/bus` lists
+routes. Pass the returned route ID as `route` to get directions and stops, then
+include `direction` and `stop` to fetch arrivals.
+
+### Subway
+
+Station choices come from the current feed, so a station may disappear when
+no trips report it. Direction buttons show destinations. The A train groups
+Queens-bound branches under **Towards Queens**. Each card shows the individual
+train’s reported destination.
 
 `/api/trains?line=A` fetches and decodes MTA protobuf feeds on the server, with a
-15-second fetch cache and a 10-second upstream timeout. The client refreshes every
-30 seconds while visible and refreshes on return. Failed refreshes retain the last
-snapshot but suppress countdowns. Train feeds older than 120 seconds are stale.
+15-second fetch cache and a 10-second upstream timeout.
 
 Trip-specific delay alerts are distinguished from route/station service alerts.
 A vehicle movement timestamp more than 90 seconds behind a fresh feed produces
@@ -32,12 +59,11 @@ https://www.mta.info/document/134521. The latter is an older MTA reference; move
 semantics and coverage can vary across lines. Standard GTFS-RT fields are decoded;
 NYCT/Mercury-specific protobuf extensions are not currently decoded.
 
-## Multiple cities
+## Boston (MBTA)
 
-The city selector supports New York (existing MTA subway lines) and Boston
-(MBTA subway/light rail, including Green Line branches and Mattapan, plus commuter
-rail). Boston's rail route catalog and direction labels come directly from MBTA.
-The interface retains NYC's official route images and uses MBTA route colors.
+Boston’s route catalog and direction labels come from MBTA. The tracker
+requests rail routes only. The Silver Line runs buses, so its routes are
+currently outside Boston’s coverage.
 
 For reliable MBTA access, copy `.env.example` to `.env.local` and set
 `MBTA_API_KEY` using a key from https://api-v3.mbta.com/ . Restart the dev server.
@@ -56,8 +82,8 @@ catalog. No NYC movement-timestamp heuristic is applied to Boston.
 `GET /api/transit?city=boston&line=Red` returns a normalized board.
 The existing `/api/trains?line=A` endpoint remains for compatibility.
 To add a city, register its display metadata in `cities.ts` and a provider in
-`providers/index.ts` implementing `routes()` and `board()`. The UI consumes only
-these common contracts; agency-specific interpretation belongs in the adapter.
+`providers/index.ts` implementing `routes()` and `board()`. The rail views share these contracts. NYC buses use the separate
+`/api/bus` endpoint for direction-specific stop selection.
 
 MBTA sources: https://api-v3.mbta.com/docs/swagger/index.html and
 https://www.mbta.com/developers/real-time-display-guidelines .
