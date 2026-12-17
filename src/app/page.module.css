@@ -45,6 +45,7 @@
 .main h1 span { color: #999; }
 @media (max-width: 480px) { .main h1 { font-size: clamp(30px, 8vw, 38px); } }
 .routePanel { border: 1px solid #383838; border-radius: 18px; padding: 20px; margin-bottom: 16px; background: #1c1c1c; }
+.routePanel .directions + .empty { margin-top: 12px; }
 .sectionLabel { display: flex; justify-content: space-between; gap: 12px; font-size: 11px; color: #a5a5a5; letter-spacing: 1px; margin-bottom: 20px; }
 .mode { font-size: 12px; color: #aaa; margin: 12px 0 8px; }
 .lines { margin: 0; gap: 8px; }
