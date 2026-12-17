@@ -17,7 +17,7 @@ async function get<T>(url: string, signal: AbortSignal): Promise<T> {
 export default function Home() {
   const [city, setCity] = useState(cities[0]);
   return <main className={styles.main}>
-    <header className={styles.hero}><div className={styles.brand}><span className={styles.brandMark} aria-hidden="true">↗</span><span>transitdaemon<span className={styles.brandSub}>A little less waiting.</span></span></div><p className={styles.eyebrow}>LIVE TRANSIT ARRIVALS</p><h1>Find your Line.<br/><span>Know when to arrive.</span></h1></header>
+    <header className={styles.hero}><div className={styles.brand}><span className={styles.brandMark} aria-hidden="true">↗</span><span>transitdaemon<span className={styles.brandSub}>Transit updates made simple.</span></span></div><p className={styles.eyebrow}>LIVE TRANSIT ARRIVALS</p><h1>Find your Line.<br/><span>Know when to arrive.</span></h1></header>
     <CityPicker city={city} onSelect={setCity}/>
     <CityTracker key={city.id} city={city}/>
   </main>;
