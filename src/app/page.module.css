@@ -11,7 +11,7 @@
 .line img { display: block; width: 32px; height: 32px; }
 .controls { padding: 20px; background: #242424; border: 1px solid #404040; border-radius: 18px; }
 .controls label, .controls legend { font-size: 14px; font-weight: 600; }
-.controls select { display: block; width: 100%; min-height: 48px; margin: 8px 0 20px; background: #1c1c1c; color: #f2f2f2; border: 1px solid #555555; border-radius: 10px; padding: 10px; font-size: 16px; }
+.busFilters select, .controls select { display: block; width: 100%; min-height: 48px; margin: 8px 0 20px; background: #1c1c1c; color: #f2f2f2; border: 1px solid #555555; border-radius: 10px; padding: 10px; font-size: 16px; }
 .controls fieldset { border: 0; min-width: 0; }
 .directions { display: flex; gap: 8px; margin-top: 8px; }
 .directions button { flex: 1; }
@@ -68,3 +68,7 @@
 .directions { flex-wrap: wrap; }
 .statusEta { font-size: clamp(18px, 4vw, 26px); align-self: center; }
 @media (max-width: 640px) { .cities { grid-template-columns: 1fr; gap: 8px; } .main .city { padding: 14px 18px; } .cityAgency { margin-top: 4px; } }
+.busFilters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+.busFilters label { min-width: 0; font-size: 14px; font-weight: 600; }
+.controls fieldset + label { display: block; margin-top: 20px; }
+.controls fieldset + label select { margin-bottom: 0; }
