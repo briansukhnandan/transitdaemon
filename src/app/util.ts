@@ -116,189 +116,31 @@ export const TRAIN_LINE_TO_DIVIDER_COLOR: Record<string, string> = {
   7: "#8d007b",
 }
 
-export const TRAIN_LINE_TO_TERMINATING_STOPS: Record<string, string[]> = {
-  A: [
-    "H11", // Far Rockaway
-    "H11N",
-    "H11S",
-    "A02", // Inwood 207 St 
-    "A02N",
-    "A02S",
-    "A65", // Ozone Park - Lefferts Blvd
-    "A65N",
-    "A65S",
-  ],
-  B: [
-    "D03", // Bedford Park Blvd
-    "D03N",
-    "D03S",
-    "D40", // Brighton Beach
-    "D40N",
-    "D40S",
-  ],
-  C: [
-    "112", // 168 St.
-    "112N",
-    "112S",
-    "A55", // Euclid Ave.
-    "A55N",
-    "A55S",
-  ],
-  D: [
-    "D43", // Coney Island - Stillwell Ave.
-    "D43N",
-    "D43S",
-    "D01", // Norwood 205th St.
-    "D01N",
-    "D01S",
-  ],
-  E: [
-    "G05", // Jamaica Center
-    "G05N",
-    "G05S",
-    "E01", // World Trade Center
-    "E01N",
-    "E01S",
-  ],
-  F: [
-    "F01", // Jamaica 179th St 
-    "F01N",
-    "F01S",
-    "D43",
-    "D43N",
-    "D43S",
-  ],
-  G: [
-    "G22", // Court Sq
-    "G22N",
-    "G22S",
-    "F27", // Church Av
-    "F27N",
-    "F27S",
-  ],
-  J: [
-    "G05", // Jamaica Center
-    "G05N",
-    "G05S",
-    "M23", // Broad St 
-    "M23N",
-    "M23S",
-  ],
-  L: [
-    "L29", // Canarsie Rockaway Pkwy
-    "L29N",
-    "L29S",
-    "A31", // 14th St 
-    "A31N",
-    "A31S",
-  ],
-  M: [
-    "M01", // Middle Village, Metropolitan Ave
-    "M01N",
-    "M01S",
-    "G08", // Forest Hills 71st Ave
-    "G08N",
-    "G08S",
-  ],
-  N: [
-    "R01", // Astoria - Ditmars Blvd
-    "R01N",
-    "R01S",
-    "N12", // Coney Island - Stillwell Ave
-    "N12N",
-    "N12S",
-  ],
-  Q: [
-    "Q05", // 96th St 
-    "Q05N",
-    "Q05S",
-    "N12", // Coney Island - Stillwell Ave
-    "N12N",
-    "N12S",
-  ],
-  R: [
-    "R45", // Bay Ridge - 95th St
-    "R45N",
-    "R45S",
-    "G08", // Forest Hills 71st Ave
-    "G08N",
-    "G08S",
-  ],
-  S: [],
-  W: [
-    "R27", // Whitehall St - South Ferry
-    "R27N",
-    "R27S",
-    "R01", // Astoria - Ditmars Blvd
-    "R01N",
-    "R01S",
-  ],
-  Z: [
-    "G05", // Jamaica Center
-    "G05N",
-    "G05S",
-    "M23", // Broad St 
-    "M23N",
-    "M23S",
-  ],
-  1: [
-    "142", // South Ferry
-    "142N",
-    "142S",
-    "101", // Van Cortlandt - 242 St
-    "101N",
-    "101S",
-  ],
-  2: [
-    "201", // Wakefield 241 St
-    "201N",
-    "201S",
-    "247", // Flatbush Ave - Brooklyn College
-    "247N",
-    "247S",
-  ],
-  3: [
-    "301", // Harlem 148th St
-    "301N",
-    "301S",
-    "257", // New Lots Ave
-    "257N",
-    "257S",
-  ],
-  4: [
-    "250", // Crown Heights - Utica Ave
-    "250N",
-    "250S",
-    "401",
-    "401N",
-    "401S",
-  ],
-  5: [
-    "501", // Eastchester - Dyre Ave
-    "501N",
-    "501S",
-    "247", // Flatbush Ave - Brooklyn College
-    "247N",
-    "247S",
-  ],
-  6: [
-    "601", // Pelham Bay Park
-    "601N",
-    "601S",
-    "640", // Brooklyn Bridge - City Hall
-    "640N",
-    "640S",
-  ],
-  7: [
-    "701", // Flushing Main St.
-    "701N",
-    "701S",
-    "726", // 34 St. Hudson Yards
-    "726N",
-    "726S",
-  ],
-}
-
+// Usual terminals by MTA platform suffix, used when predictions are mixed or absent.
+export const TRAIN_LINE_TO_TERMINATING_STOPS: Record<string, { N: string; S: string }> = {
+  A: { N: "Inwood 207th St", S: "Queens" },
+  B: { N: "Bedford Park Blvd", S: "Brighton Beach" },
+  C: { N: "168 St", S: "Euclid Av" },
+  D: { N: "Norwood-205 St", S: "Coney Island-Stillwell Av" },
+  E: { N: "Jamaica Center-Parsons/Archer", S: "World Trade Center" },
+  F: { N: "Jamaica-179 St", S: "Coney Island-Stillwell Av" },
+  G: { N: "Court Sq", S: "Church Av" },
+  J: { N: "Jamaica Center-Parsons/Archer", S: "Broad St" },
+  L: { N: "8 Av", S: "Canarsie-Rockaway Pkwy" },
+  M: { N: "Forest Hills-71 Av", S: "Middle Village-Metropolitan Av" },
+  N: { N: "Astoria-Ditmars Blvd", S: "Coney Island-Stillwell Av" },
+  Q: { N: "96 St", S: "Coney Island-Stillwell Av" },
+  R: { N: "Forest Hills-71 Av", S: "Bay Ridge-95 St" },
+  W: { N: "Astoria-Ditmars Blvd", S: "Whitehall St-South Ferry" },
+  Z: { N: "Jamaica Center-Parsons/Archer", S: "Broad St" },
+  1: { N: "Van Cortlandt Park-242 St", S: "South Ferry" },
+  2: { N: "Wakefield-241 St", S: "Flatbush Av-Brooklyn College" },
+  3: { N: "Harlem-148 St", S: "New Lots Av" },
+  4: { N: "Woodlawn", S: "Crown Hts-Utica Av" },
+  5: { N: "Eastchester-Dyre Av", S: "Flatbush Av-Brooklyn College" },
+  6: { N: "Pelham Bay Park", S: "Brooklyn Bridge-City Hall" },
+  7: { N: "Flushing-Main St", S: "34 St-Hudson Yards" },
+};
 
 // Strips out N/S from the stop code
 export const getGeneralStopId = (fullStopId: string) => {

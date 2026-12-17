@@ -75,9 +75,16 @@ function RouteTracker({ city, route }: { city: City; route: Route }) {
   const stations = board?.stations ?? [];
   const selected = stations.some(s => s.id === station) ? station : stations[0]?.id ?? '';
   const stale = !!board && (!!error || staleFeed(board.timestamp, now));
-  const directions = board?.directions ?? route.directions;
+  const stationArrivals = board?.arrivals.filter(a => a.station === selected) ?? [];
+  const directions = board?.directions ?? route.directions.map(direction => {
+    if (city.id !== 'nyc' || route.id === 'A') return direction;
+    const trains = stationArrivals.filter(a => a.direction === direction.id);
+    const terminal = trains[0]?.destination;
+    if (!terminal || !trains.every(a => a.destination === terminal)) return direction;
+    return { ...direction, name: `Towards ${terminal}` };
+  });
   const selectedDirection = directions.some(d => d.id === direction) ? direction : directions[0]?.id ?? '';
-  const arrivals = (board?.arrivals ?? []).filter(a => a.station === selected && (selectedDirection === 'all' || a.direction === selectedDirection)).sort((a,b) => (a.headline ? -Infinity : a.time ?? Infinity) - (b.headline ? -Infinity : b.time ?? Infinity));
+  const arrivals = stationArrivals.filter(a => selectedDirection === 'all' || a.direction === selectedDirection).sort((a,b) => (a.headline ? -Infinity : a.time ?? Infinity) - (b.headline ? -Infinity : b.time ?? Infinity));
   const alerts = board?.alerts.filter(a => !a.stations.length || a.stations.includes(selected)) ?? [];
   return <>
     <section className={styles.controls} aria-label="Choose your stop"><div className={styles.sectionLabel}><span>02 / YOUR STOP</span><span>{route.name}</span></div><label>Station<select value={selected} onChange={e => setStation(e.target.value)} disabled={!stations.length}>{!stations.length && <option value="">{loading ? 'Loading stations…' : 'No stations available'}</option>}{stations.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label><fieldset><legend>{board?.directions ? 'Destination' : 'Direction'}</legend><div className={styles.directions}>{directions.map(d => <button key={d.id} aria-pressed={selectedDirection === d.id} onClick={() => setDirection(d.id)}>{d.name}</button>)}</div></fieldset></section>

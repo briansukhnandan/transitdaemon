@@ -1,5 +1,5 @@
 import { transit_realtime as RT } from 'gtfs-realtime-bindings';
-import { TRAIN_LINE_TO_URL_MAP, TRAIN_LINE_TO_COLOR } from '../../../app/util';
+import { TRAIN_LINE_TO_URL_MAP, TRAIN_LINE_TO_COLOR, TRAIN_LINE_TO_TERMINATING_STOPS } from '../../../app/util';
 import { parseFeed, parseAlerts, seconds } from '../../../app/api/gtfs';
 import { activeAlert, arrivalState, staleFeed } from '../../../app/arrival';
 import type { Board, Route, TransitProvider } from '../types';
@@ -10,7 +10,15 @@ async function read(url: string) {
   return RT.FeedMessage.decode(new Uint8Array(await r.arrayBuffer()));
 }
 export const mta: TransitProvider = {
-  async routes() { return Object.keys(TRAIN_LINE_TO_URL_MAP).map(id => ({ id, name: `${id} train`, color: TRAIN_LINE_TO_COLOR[id], textColor: '#ffffff', mode: 'Subway', icon: `/images/${id}_Train.png`, directions: [{ id: 'N', name: 'Northbound' }, { id: 'S', name: 'Southbound' }] })); },
+  async routes() {
+    return Object.keys(TRAIN_LINE_TO_URL_MAP).map(id => ({
+      id, name: `${id} train`, color: TRAIN_LINE_TO_COLOR[id], textColor: '#ffffff',
+      mode: 'Subway', icon: `/images/${id}_Train.png`,
+      directions: Object.entries(TRAIN_LINE_TO_TERMINATING_STOPS[id]).map(([id, terminal]) => ({
+        id, name: `Towards ${terminal}`,
+      })),
+    }));
+  },
   async board(route: Route): Promise<Board> {
     const [trips, alerts] = await Promise.allSettled([read(TRAIN_LINE_TO_URL_MAP[route.id]), read('https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Fsubway-alerts')]);
     if (trips.status === 'rejected') throw trips.reason;
