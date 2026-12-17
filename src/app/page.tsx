@@ -43,7 +43,7 @@ function CityTracker({ city }: { city: City }) {
     <footer className={styles.footer}>
       <span>Built for the journey.</span>
       <p>Live predictions from {city.agency}. Refreshes every 30 seconds while visible.</p>
-      <p><a href={city.statusUrl} target="_blank" rel="noreferrer">{city.agency} service status ↗</a> · <a href="https://github.com/briansukhnandan/where-is-the-train">Source code</a></p>
+      <p><a href={city.statusUrl} target="_blank" rel="noreferrer">{city.agency} service status ↗</a> · <a href="https://github.com/briansukhnandan/transitdaemon">Source code</a></p>
       <p><a href="https://briansukhnandan.xyz">See more of my work!</a></p>
     </footer>
   </>;
